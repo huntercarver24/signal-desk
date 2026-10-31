@@ -1,0 +1,25 @@
+# Probes everything a paying agent touches, for free, every 15 minutes.
+# A failed run makes GitHub email the repository owner. See monitor/check.mjs.
+name: monitor
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the live services
+        run: node monitor/check.mjs
+        env:
+          # Known outage: the launch feed's Solana data provider has blocked the
+          # project since Oct 29 2026; paid launch calls refuse for free. Until this
+          # date a stale launch feed is a warning, after it a failure again.
+          LAUNCHES_EXPECTED_DOWN_UNTIL: "2026-11-28"

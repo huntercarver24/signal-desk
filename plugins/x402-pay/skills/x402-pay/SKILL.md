@@ -1,0 +1,73 @@
+---
+name: x402-pay
+description: Pay for and use the Signal Desk agent tools over x402 (render a web page to markdown/PNG/PDF, host a file, schedule a delayed HTTP callback, list the latest pump.fun token launches with the off-chain trend each matches, list what is trending across Google Trends and Polymarket). Use when the user asks to render or screenshot a page, publish a file at a URL, get a URL called later, see new pump.fun launches or current trends, or when a tool answers "402 Payment Required".
+---
+
+# x402-pay: paid agent tools, one cent a call
+
+Three actions and two feeds live behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`
+(the same five are MCP tools at `https://x402-mcp.huntercarver24.workers.dev/mcp`):
+
+| action | route | price | what you get |
+|---|---|---|---|
+| render a public page | `POST /render` | $0.01 | clean markdown, a PNG screenshot or a PDF, from a real headless browser |
+| host a file (up to 10 MB) | `POST /files` | $0.01 | a public download URL on that host, 1 to 168 hours, free to fetch |
+| call a URL later (60 s to 7 d) | `POST /later` | $0.005 | a job id and a free status URL; GET or POST with a JSON body |
+| latest pump.fun launches | `POST /launches` | $0.005 | every token created on pump.fun in the last N minutes (about a minute behind the chain): mint, name, symbol, creator, the creator's 7-day launch count, and the live Google Trends / Polymarket topic the name matches, if any |
+| what is trending now | `POST /trends` | $0.01 | topics trending across Google Trends (US) and Polymarket, merged, strongest first, with score, velocity, type label, headlines and how many launches match each |
+
+Payment is USDC on Base, signed per call by the wallet in `X402_PRIVATE_KEY`; a refused
+request (bad input, private address, executable upload) is never charged.
+
+## Setup (once)
+
+Installing the plugin installs the script's dependencies (Claude Code runs the lockfile at the plugin root). Then export the paying wallet's private key, a throwaway holding cents, never a main wallet:
+
+```bash
+export X402_PRIVATE_KEY=0x...
+```
+
+## Use
+
+Run `${CLAUDE_SKILL_DIR}/scripts/pay.mjs` with the route and a JSON body. It does the 402 round trip itself
+(`@x402/fetch`), prints the JSON answer and the settlement receipt, and saves binary
+results next to the current directory.
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /render '{"url":"https://example.com","format":"markdown"}'
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /render '{"url":"https://example.com","format":"screenshot","fullPage":true,"encoding":"base64"}'
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /files --file ./report.pdf
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /later '{"url":"https://httpbin.org/post","body":{"event":"wake"},"delaySeconds":3600}'
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /launches '{"minutes":10,"trendOnly":true}'
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /trends '{"hours":6,"limit":25}'
+```
+
+Field reference (every 4xx answer also carries a `usage` object):
+
+- `/render`: `url` (required), `format` markdown|screenshot|pdf, `selector`, `fullPage`, `width`, `height` (320–1920), `waitUntil`, `waitForSelector`, `timeoutMs` (1000–25000), `pdfFormat` A4|Letter, `encoding` binary|base64 (use base64 so the script can save the bytes).
+- `/files`: `data` (base64, required), `contentType` (required), `filename`, `ttlHours` (1–168). `--file <path>` fills data, contentType and filename from a file.
+- `/later`: `url` (required), `body` (any JSON; present = POST), `headers` (up to 16), and `delaySeconds` (60–604800) or `at` (ISO time with timezone), not both.
+- `/launches`: `minutes` (1–1440, default 10), `limit` (1–200, default 50), `trendOnly` (true = only launches matched to a live trend), `creator` (base58 wallet). Every field is optional; `{}` is a valid body. The answer is launch data only: nothing in it rates, recommends or trades a coin.
+- `/trends`: `hours` (1–48, default 6), `limit` (1–100, default 25), `source` google_trends|polymarket, `minScore`. All optional. Sources are polled every five minutes; sports markets and matchups are left out.
+
+## Rules
+
+- Tell the user the price before the first paid call in a session; each call is one payment, and the user approves each run of the script.
+- Never put a real person's private key into a command line that gets logged; read it from the environment.
+- A failed call costs nothing: the receipt line says so when no settlement happened. A feed that has fallen behind its source answers 503 with retry-after, also free.
+- Check the free status URL of a callback with plain `curl`, no payment needed.

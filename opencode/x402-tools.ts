@@ -1,0 +1,216 @@
+/**
+ * OpenCode plugin: the Signal Desk actions and feeds as agent tools, paid per call
+ * with x402 (USDC on Base) from the wallet in X402_PRIVATE_KEY.
+ *
+ * Install (project), from https://github.com/huntercarver24/signal-desk:
+ *   mkdir -p .opencode/plugins && curl -fsSL \
+ *     https://raw.githubusercontent.com/huntercarver24/signal-desk/main/opencode/x402-tools.ts \
+ *     -o .opencode/plugins/x402-tools.ts
+ * and add the dependencies in opencode/package.json to .opencode/package.json
+ * (OpenCode runs `bun install` at startup). Global: ~/.config/opencode/plugins/
+ * and ~/.config/opencode/package.json.
+ * Then: export X402_PRIVATE_KEY=0x... (a throwaway wallet holding cents).
+ *
+ * Prices: render_page $0.01, host_file $0.01, schedule_callback $0.005,
+ * recent_launches $0.005, trending_topics $0.01. A call the service refuses is
+ * not charged.
+ */
+import { readFileSync } from "node:fs";
+import { basename, extname } from "node:path";
+import { tool, type Plugin } from "@opencode-ai/plugin";
+import { x402Client } from "@x402/core/client";
+import { decodePaymentResponseHeader, wrapFetchWithPayment } from "@x402/fetch";
+import { toClientEvmSigner } from "@x402/evm";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import { privateKeyToAccount } from "viem/accounts";
+
+const BASE_URL =
+  process.env.X402_BASE_URL ??
+  "https://x402-paywall.huntercarver24.workers.dev";
+
+function payingFetch(): typeof fetch {
+  const key = process.env.X402_PRIVATE_KEY as `0x${string}` | undefined;
+  if (!key) {
+    throw new Error(
+      "X402_PRIVATE_KEY is not set (the paying wallet's private key)",
+    );
+  }
+  const client = new x402Client();
+  registerExactEvmScheme(client, {
+    signer: toClientEvmSigner(privateKeyToAccount(key)),
+  });
+  return wrapFetchWithPayment(fetch, client);
+}
+
+async function pay(
+  route: string,
+  body: Record<string, unknown>,
+): Promise<string> {
+  const res = await payingFetch()(`${BASE_URL}${route}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    return `${res.status} (not charged): ${text.slice(0, 2000)}`;
+  }
+  const receipt = res.headers.get("payment-response");
+  const settled = receipt ? decodePaymentResponseHeader(receipt) : null;
+  return `${text}\n\nsettled: ${settled ? `${settled.transaction} on ${settled.network}` : "no (nothing charged)"}`;
+}
+
+export const X402ToolsPlugin: Plugin = async () => ({
+  tool: {
+    render_page: tool({
+      description:
+        "Render a public web page in a real headless browser and return clean markdown (or a base64 PNG/PDF). Costs $0.01 in USDC per call via x402; a failed render is free.",
+      args: {
+        url: tool.schema.string().describe("Public http(s) page"),
+        format: tool.schema.enum(["markdown", "screenshot", "pdf"]).optional(),
+        selector: tool.schema
+          .string()
+          .optional()
+          .describe("CSS selector to limit the capture"),
+        fullPage: tool.schema.boolean().optional(),
+      },
+      async execute(args) {
+        const body: Record<string, unknown> = { ...args };
+        if (args.format && args.format !== "markdown") {
+          body.encoding = "base64";
+        }
+        return pay("/render", body);
+      },
+    }),
+    host_file: tool({
+      description:
+        "Host a local file (up to 10 MB) at a public URL for 1 to 168 hours. Costs $0.01 in USDC per call via x402. Executables are refused (free).",
+      args: {
+        path: tool.schema.string().describe("Local file to upload"),
+        contentType: tool.schema
+          .string()
+          .optional()
+          .describe("MIME type; guessed from the extension when absent"),
+        ttlHours: tool.schema.number().int().min(1).max(168).optional(),
+      },
+      async execute(args) {
+        const types: Record<string, string> = {
+          ".png": "image/png",
+          ".jpg": "image/jpeg",
+          ".pdf": "application/pdf",
+          ".txt": "text/plain",
+          ".md": "text/markdown",
+          ".json": "application/json",
+          ".csv": "text/csv",
+          ".html": "text/html",
+        };
+        const bytes = readFileSync(args.path);
+        return pay("/files", {
+          data: bytes.toString("base64"),
+          contentType:
+            args.contentType ??
+            types[extname(args.path).toLowerCase()] ??
+            "application/octet-stream",
+          filename: basename(args.path),
+          ...(args.ttlHours ? { ttlHours: args.ttlHours } : {}),
+        });
+      },
+    }),
+    schedule_callback: tool({
+      description:
+        "Have a public URL called later (60 s to 7 days): GET, or POST with a JSON body. Returns a job id and a free status URL. Costs $0.005 in USDC per call via x402.",
+      args: {
+        url: tool.schema.string().describe("Public http(s) URL to call"),
+        delaySeconds: tool.schema.number().int().min(60).max(604800).optional(),
+        at: tool.schema
+          .string()
+          .optional()
+          .describe("ISO time with a timezone; instead of delaySeconds"),
+        body: tool.schema
+          .string()
+          .optional()
+          .describe("JSON text; present = POST with this body"),
+      },
+      async execute(args) {
+        const body: Record<string, unknown> = { url: args.url };
+        if (args.delaySeconds !== undefined)
+          body.delaySeconds = args.delaySeconds;
+        if (args.at !== undefined) body.at = args.at;
+        if (args.body !== undefined) body.body = JSON.parse(args.body);
+        return pay("/later", body);
+      },
+    }),
+    recent_launches: tool({
+      description:
+        "pump.fun token launches from the last N minutes (decoded from Solana within about a minute), each with its creator wallet, that wallet's seven-day launch count and the live Google Trends / Polymarket topic its name matches, when one does. Data only, no ratings. Costs $0.005 in USDC per call via x402.",
+      args: {
+        minutes: tool.schema
+          .number()
+          .int()
+          .min(1)
+          .max(1440)
+          .optional()
+          .describe("Look back this many minutes (default 10)"),
+        limit: tool.schema
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe("Newest first (default 50)"),
+        trendOnly: tool.schema
+          .boolean()
+          .optional()
+          .describe("Only launches matched to a live off-chain trend"),
+        creator: tool.schema
+          .string()
+          .optional()
+          .describe("Only launches by this creator wallet (base58)"),
+      },
+      async execute(args) {
+        const body: Record<string, unknown> = {};
+        for (const k of ["minutes", "limit", "trendOnly", "creator"] as const) {
+          if (args[k] !== undefined) body[k] = args[k];
+        }
+        return pay("/launches", body);
+      },
+    }),
+    trending_topics: tool({
+      description:
+        "What is trending right now across Google Trends (US realtime) and Polymarket, merged by topic, strongest first, with score, velocity per hour, a type label (person, brand, event, place, meme, other), the headlines behind it and how many pump.fun launches in the last hour match it. Costs $0.01 in USDC per call via x402.",
+      args: {
+        hours: tool.schema
+          .number()
+          .int()
+          .min(1)
+          .max(48)
+          .optional()
+          .describe("Topics seen within this many hours (default 6)"),
+        limit: tool.schema
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe("Strongest first (default 25)"),
+        source: tool.schema
+          .enum(["google_trends", "polymarket"])
+          .optional()
+          .describe("Omit for both sources"),
+        minScore: tool.schema
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("Drop topics below this score"),
+      },
+      async execute(args) {
+        const body: Record<string, unknown> = {};
+        for (const k of ["hours", "limit", "source", "minScore"] as const) {
+          if (args[k] !== undefined) body[k] = args[k];
+        }
+        return pay("/trends", body);
+      },
+    }),
+  },
+});

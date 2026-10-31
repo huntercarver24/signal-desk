@@ -1,0 +1,10 @@
+{
+	"name": "x402-pay",
+	"description": "Pay the Signal Desk x402 routes per call from a throwaway USDC wallet on Base: render a page to markdown/PNG/PDF, host a file, schedule a callback, read pump.fun launches and current trends.",
+	"version": "1.0.0",
+	"author": { "name": "Hunter Carver", "url": "https://github.com/huntercarver24" },
+	"homepage": "https://github.com/huntercarver24/signal-desk",
+	"repository": "https://github.com/huntercarver24/signal-desk",
+	"license": "MIT",
+	"keywords": ["x402", "payments", "usdc", "base", "pump.fun", "trends"]
+}

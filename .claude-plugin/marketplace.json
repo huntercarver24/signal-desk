@@ -1,0 +1,27 @@
+{
+	"name": "signal-desk",
+	"owner": {
+		"name": "Hunter Carver",
+		"url": "https://github.com/huntercarver24"
+	},
+	"metadata": {
+		"description": "Pay-per-call agent tools over x402 (USDC on Base): render a page, host a file, call a URL later, pump.fun launches, trend radar."
+	},
+	"plugins": [
+		{
+			"name": "x402-pay",
+			"source": "./plugins/x402-pay",
+			"description": "Lets Claude pay the Signal Desk x402 routes from a throwaway wallet: page render, file hosting, delayed callbacks, pump.fun launch feed, trend radar.",
+			"category": "productivity",
+			"tags": [
+				"x402",
+				"payments",
+				"usdc",
+				"base",
+				"pump.fun",
+				"trends",
+				"web-render"
+			]
+		}
+	]
+}
