@@ -1,0 +1,75 @@
+{
+	"name": "plugin-signal-desk",
+	"version": "0.1.0",
+	"description": "ElizaOS plugin: live pump.fun launches matched to Google Trends and Polymarket topics, paid per call with x402 (USDC on Base) or a free-call voucher, plus a free 30-minute-late preview.",
+	"type": "module",
+	"main": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/huntercarver24/signal-desk.git",
+		"directory": "eliza"
+	},
+	"keywords": [
+		"elizaos",
+		"elizaos-plugin",
+		"x402",
+		"pump.fun",
+		"trends",
+		"polymarket",
+		"solana"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"typecheck": "tsc --noEmit",
+		"test": "tsx --test test/*.test.ts"
+	},
+	"peerDependencies": {
+		"@elizaos/core": "^1.7.0"
+	},
+	"dependencies": {
+		"@x402/core": "2.28.0",
+		"@x402/evm": "2.28.0",
+		"viem": "2.57.12"
+	},
+	"devDependencies": {
+		"@elizaos/core": "1.7.2",
+		"@types/node": "24.10.15",
+		"tsx": "4.21.0",
+		"typescript": "5.9.3"
+	},
+	"agentConfig": {
+		"pluginType": "elizaos:plugin:1.0.0",
+		"pluginParameters": {
+			"SIGNAL_DESK_VOUCHER": {
+				"type": "string",
+				"description": "A free-call voucher code (sdv_...) from the operator. Spent before any wallet payment.",
+				"required": false,
+				"sensitive": true
+			},
+			"SIGNAL_DESK_PRIVATE_KEY": {
+				"type": "string",
+				"description": "0x-prefixed private key of an EVM wallet holding USDC on Base, used to pay per call with x402. Use a wallet that holds only a few dollars.",
+				"required": false,
+				"sensitive": true
+			},
+			"SIGNAL_DESK_MAX_USD_PER_CALL": {
+				"type": "string",
+				"description": "The most one call may cost in USD (default 0.01). A higher quoted price is refused before anything is signed.",
+				"required": false,
+				"sensitive": false
+			},
+			"SIGNAL_DESK_BASE_URL": {
+				"type": "string",
+				"description": "Override of the service URL (default https://x402-paywall.huntercarver24.workers.dev).",
+				"required": false,
+				"sensitive": false
+			}
+		}
+	}
+}

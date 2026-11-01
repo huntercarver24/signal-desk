@@ -20,6 +20,8 @@ Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://ww
 
 Every route's fields, limits and an example are in its 402 answer and in `GET /` on the HTTP host. Every refusal (bad input, private address, executable upload) carries the same usage object, free.
 
+**Try it before paying.** [`/radar`](https://x402-paywall.huntercarver24.workers.dev/radar) shows the launch feed and trend radar 30 minutes late, free ([JSON](https://x402-paywall.huntercarver24.workers.dev/radar.json)). For free calls to the live routes, [open an issue](https://github.com/huntercarver24/signal-desk/issues) and ask for a voucher. Send it as an `X-Voucher` header on any HTTP route, or as a header on the MCP connection: the call's price comes off the voucher instead of a wallet, and a failed call is refunded.
+
 ## Use it
 
 Use a throwaway wallet holding a few cents of USDC on Base, never a main wallet.
@@ -96,17 +98,21 @@ mkdir -p .opencode/plugins && curl -fsSL https://raw.githubusercontent.com/hunte
 
 Then add the dependencies listed in [`opencode/package.json`](opencode/package.json) to `.opencode/package.json`; OpenCode installs them at startup. The agent gets the five tools.
 
+### ElizaOS
+
+[`eliza/`](eliza/) is an ElizaOS 1.7 plugin for the two feeds. It adds two paid actions, `SIGNAL_DESK_TRENDS` and `SIGNAL_DESK_LAUNCHES`, and a free provider, `SIGNAL_DESK_RADAR`, with the 30-minute-late preview. It pays with `SIGNAL_DESK_VOUCHER` or with `SIGNAL_DESK_PRIVATE_KEY` (USDC on Base). `SIGNAL_DESK_MAX_USD_PER_CALL` caps the price, default $0.01, and is checked before anything is signed. Build and install steps are in [`eliza/README.md`](eliza/README.md).
+
 ## House rules
 
 - A refused call costs nothing. Neither does a feed that has fallen behind its source: it answers 503 with `retry-after` instead of charging for stale data.
-- The launch feed and the trend radar are data only. Nothing in them rates, recommends or trades a token. Sports topics and markets are filtered out, by keywords and by a model check on each topic before it is shown.
+- The launch feed and the trend radar are data only. Nothing in them rates, recommends or trades a token. Sports topics and markets are filtered out, by keywords in the title and headlines and by a model check on each topic before it is shown. The free preview also hides vulgar coin names; the paid data is as launched.
 - No caller has an account, so nothing is stored about you beyond the payment on chain. Hosted files expire at the time you choose.
 
 ## Status
 
 [`monitor/check.mjs`](monitor/check.mjs) probes every surface a paying agent touches, for free, every 15 minutes: the paywall's health and configuration, a live 402 with its terms, the trend sources' freshness, the launch feed's lag, and both MCP endpoints. The badge above is its latest result.
 
-Known issue: the launch feed's Solana data provider has blocked the project since October 29, 2026. Until that clears, `POST /launches` and `recent_launches` refuse with a free 503; the other four tools are unaffected.
+The launch feed was down from October 29 to November 1, 2026, when its only data provider cut the project off. It now reads Solana through Shyft's free tier, with public endpoints as fallbacks. If it falls behind again, launch calls refuse for free and this monitor fails.
 
 ## License
 

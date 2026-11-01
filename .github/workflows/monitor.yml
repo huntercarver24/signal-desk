@@ -12,14 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Check the live services
+        # The launch feed is back since Nov 1 2026, so a stale feed fails the
+        # check again. For a known outage, set LAUNCHES_EXPECTED_DOWN_UNTIL
+        # (YYYY-MM-DD) here and a stale feed is only a warning until that day.
         run: node monitor/check.mjs
-        env:
-          # Known outage: the launch feed's Solana data provider has blocked the
-          # project since Oct 29 2026; paid launch calls refuse for free. Until this
-          # date a stale launch feed is a warning, after it a failure again.
-          LAUNCHES_EXPECTED_DOWN_UNTIL: "2026-11-28"
