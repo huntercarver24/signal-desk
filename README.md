@@ -51,6 +51,14 @@ console.log(res.status, await res.text());
 
 `npm install @x402/core @x402/evm @x402/fetch viem`, Node 20 or later, saved as an `.mjs` file.
 
+### Any agent with a skills folder
+
+```bash
+npx skills add huntercarver24/signal-desk
+```
+
+Installs the [`signal-desk`](skills/signal-desk/SKILL.md) skill (Claude Code, Codex, Cursor, OpenCode and the other agents the [skills CLI](https://skills.sh) knows): the five routes, their fields and prices, and how to pay them with the x402 client the agent already has, among them `zero fetch` and `npx agentcash@latest fetch`. The paywall also serves the same facts as [`/llms.txt`](https://x402-paywall.huntercarver24.workers.dev/llms.txt), [`/openapi.json`](https://x402-paywall.huntercarver24.workers.dev/openapi.json) and [`/.well-known/x402`](https://x402-paywall.huntercarver24.workers.dev/.well-known/x402).
+
 ### Claude Code
 
 ```bash

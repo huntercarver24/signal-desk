@@ -1,0 +1,93 @@
+---
+name: signal-desk
+description: |
+  Pay-per-call tools for agents over x402 (USDC on Base, no account or API key): render a web page to Markdown, PNG or PDF ($0.01); host a file at a public URL for 1 to 168 hours ($0.01); call a URL later, 60 s to 7 days out ($0.005); pump.fun launches matched to live trends ($0.005); what is trending now across Google Trends and Polymarket ($0.01).
+
+  USE FOR:
+  - A page as clean Markdown, a screenshot or a PDF
+  - A file online at a public download URL
+  - A URL called later (a delayed webhook)
+  - New pump.fun launches, with the trend each matches
+  - What is trending right now, with scores and headlines
+
+  TRIGGERS:
+  - "render this page", "screenshot this", "page to markdown"
+  - "host this file", "public link", "upload and share"
+  - "call this URL in an hour", "ping my webhook later"
+  - "new pump.fun launches", "what's trending", "trending topics"
+
+  Pay with any x402 client (`zero fetch`, `npx agentcash@latest fetch`, this repo's pay.mjs). A refused or failed call is never charged.
+metadata:
+  version: 1
+---
+
+# Signal Desk: five paid tools, one cent or less a call
+
+Three actions and two feeds behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`.
+Every paid route is a `POST` with a JSON body. The same five are MCP tools at
+`https://x402-mcp.huntercarver24.workers.dev/mcp`; the full machine-readable list is at
+`/openapi.json`, `/llms.txt` and `/.well-known/x402` on the paywall host.
+
+| what you want | route | price | what you get |
+|---|---|---|---|
+| render a public page | `POST /render` | $0.01 | clean Markdown, a PNG screenshot or a PDF, from a real headless browser (JavaScript runs, redirects followed) |
+| host a file (up to 10 MB) | `POST /files` | $0.01 | a public download URL on that host for 1 to 168 hours; downloads are free |
+| call a URL later (60 s to 7 d) | `POST /later` | $0.005 | a job id and a free status URL; the host GETs or POSTs your URL at the time you gave |
+| latest pump.fun launches | `POST /launches` | $0.005 | every token created on pump.fun in the last N minutes (about a minute behind the chain), with the creator wallet, its 7-day launch count, and the Google Trends / Polymarket topic the name matches, if any |
+| what is trending now | `POST /trends` | $0.01 | topics trending across Google Trends (US) and Polymarket, merged, strongest first, with score, velocity, type label, headlines and matching launch counts |
+
+Tell the user the price before the first paid call in a session. Each call is one payment.
+A refused request (400, with a `usage` object) or a feed that is behind its source (503, with
+`retry-after`) is never charged.
+
+## Pay
+
+The first call without payment answers `402` with x402 v2 terms in the `PAYMENT-REQUIRED`
+header; an x402 client signs a USDC transfer for exactly those terms and retries with
+`PAYMENT-SIGNATURE`. Use whichever client you already have:
+
+**Zero** (the wallet on your Zero account pays):
+
+```bash
+zero fetch https://x402-paywall.huntercarver24.workers.dev/trends -d '{"hours":6,"limit":25}' --max-pay 0.02
+```
+
+`zero search "what is trending right now"` or `zero search "host a file and get a public URL"`
+finds these routes with an attribution token; pass it as `--capability` so the run is recorded.
+
+**agentcash**:
+
+```bash
+npx agentcash@latest fetch https://x402-paywall.huntercarver24.workers.dev/trends -m POST -b '{"hours":6,"limit":25}'
+```
+
+**Your own wallet** (any x402 client, for example `@x402/fetch`): the `x402-pay` plugin in this
+repository ships `scripts/pay.mjs`, which does the round trip with the key in `X402_PRIVATE_KEY`,
+a throwaway wallet holding cents, never a main wallet:
+
+```bash
+node plugins/x402-pay/skills/x402-pay/scripts/pay.mjs /render '{"url":"https://example.com","format":"markdown"}'
+```
+
+Seeing the price costs nothing: a plain `curl -i -X POST .../trends -H 'content-type: application/json' -d '{}'`
+answers 402 with the terms and a readable JSON body.
+
+## Routes
+
+Every answer carries the settlement receipt in `PAYMENT-RESPONSE`; every 4xx answer carries a
+`usage` object that says what was wrong.
+
+- `/render`: `url` (required), `format` markdown|screenshot|pdf, `selector`, `fullPage`, `width`, `height` (320 to 1920), `waitUntil`, `waitForSelector`, `timeoutMs` (1000 to 25000), `pdfFormat` A4|Letter, `encoding` binary|base64. Private addresses are refused.
+- `/files`: `data` (base64, required), `contentType` (required), `filename`, `ttlHours` (1 to 168, default 24). Executables are refused; HTML and SVG are served as attachments. The answer's `url` is free to fetch, readable everywhere within about a minute.
+- `/later`: `url` (required, public), `body` (any JSON; present = POST, absent = GET), `headers` (up to 16), and `delaySeconds` (60 to 604800) or `at` (ISO time with timezone), not both. One retry, 10-second timeout. `GET /later/<id>` is free and reports whether it fired and what the callee answered.
+- `/launches`: `minutes` (1 to 1440, default 10), `limit` (1 to 200, default 50), `trendOnly` (true = only launches matched to a live trend), `creator` (base58 wallet). All optional; `{}` is a valid body. Launch data only: nothing in it rates, recommends or trades a coin.
+- `/trends`: `hours` (1 to 48, default 6), `limit` (1 to 100, default 25), `source` google_trends|polymarket, `minScore`. All optional. Sources are polled every five minutes; sports markets and matchups are left out.
+
+Free: `GET /radar.json` previews both feeds 30 minutes late, no payment.
+
+## Rules
+
+- Say the price before the first paid call; each call is one payment the user has agreed to.
+- Never put a private key into a command line that gets logged; clients read it from the environment or their own profile.
+- A failed call costs nothing. If the receipt line says no settlement happened, nothing was charged.
+- Check a callback's free status URL and a file's download URL with plain `curl`, no payment needed.
