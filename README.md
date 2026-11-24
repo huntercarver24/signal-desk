@@ -1,6 +1,6 @@
 # Signal Desk
 
-[![monitor](https://github.com/huntercarver24/signal-desk/actions/workflows/monitor.yml/badge.svg)](https://github.com/huntercarver24/signal-desk/actions/workflows/monitor.yml)
+[![monitor](https://github.com/huntercarver24/signal-desk/actions/workflows/monitor.yml/badge.svg)](https://github.com/huntercarver24/signal-desk/actions/workflows/monitor.yml) [![Signal Desk MCP connector](https://glama.ai/mcp/connectors/io.github.huntercarver24/signal-desk/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.huntercarver24/signal-desk)
 
 Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://www.x402.org). No account and no API key: the first call answers `402 Payment Required` with the price, the agent's wallet signs a transfer for exactly that amount, and the second call gets the result plus a receipt. Settlement happens only after the work succeeded, so a call the service refuses is never charged.
 
@@ -118,7 +118,7 @@ Then add the dependencies listed in [`opencode/package.json`](opencode/package.j
 
 ## Status
 
-[`monitor/check.mjs`](monitor/check.mjs) probes every surface a paying agent touches, for free, every 15 minutes: the paywall's health and configuration, a live 402 with its terms, the trend sources' freshness, the launch feed's lag, and both MCP endpoints. The badge above is its latest result.
+[`monitor/check.mjs`](monitor/check.mjs) probes every surface a paying agent touches, for free, every 15 minutes: the paywall's health and configuration, a live 402 with its terms, the trend sources' freshness, the launch feed's lag, and both MCP endpoints. The monitor badge above is its latest result.
 
 The launch feed was down from October 29 to November 1, 2026, when its only data provider cut the project off. It now reads Solana through Shyft's free tier, with public endpoints as fallbacks. If it falls behind again, launch calls refuse for free and this monitor fails.
 
