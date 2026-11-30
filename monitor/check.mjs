@@ -27,6 +27,7 @@ const MCP = (process.env.MCP_URL || "https://x402-mcp.huntercarver24.workers.dev
 const UA = "signal-desk-monitor/1 (+https://github.com/huntercarver24/signal-desk)";
 const BASE_MAINNET = "eip155:8453";
 const PAID_ROUTES = ["/render", "/screenshot", "/markdown", "/pdf", "/files", "/later", "/launches", "/trends"];
+const MCP_TOOLS = ["render_page", "screenshot_page", "page_to_markdown", "page_to_pdf", "host_file", "schedule_callback", "recent_launches", "trending_topics"];
 const STALE = { launchesS: 15 * 60, trendsS: 30 * 60 };
 
 const results = [];
@@ -141,7 +142,7 @@ export async function run(now = new Date()) {
 
 	await check("MCP full set", async () => {
 		const { server, tools } = await mcpTools("/mcp");
-		expect(tools.length === 5, `lists ${tools.length} tools: ${tools.join(", ")}`);
+		expect(JSON.stringify(tools) === JSON.stringify(MCP_TOOLS), `lists ${tools.join(", ")}`);
 		record("ok", "MCP full set", `${server?.name} ${server?.version}: ${tools.join(", ")}`);
 	});
 

@@ -11,7 +11,8 @@
  * and ~/.config/opencode/package.json.
  * Then: export X402_PRIVATE_KEY=0x... (a throwaway wallet holding cents).
  *
- * Prices: render_page $0.01, host_file $0.01, schedule_callback $0.005,
+ * Prices: render_page $0.01, screenshot_page $0.01, page_to_markdown $0.005,
+ * page_to_pdf $0.01, host_file $0.01, schedule_callback $0.005,
  * recent_launches $0.005, trending_topics $0.01. A call the service refuses is
  * not charged.
  */
@@ -80,6 +81,51 @@ export const X402ToolsPlugin: Plugin = async () => ({
           body.encoding = "base64";
         }
         return pay("/render", body);
+      },
+    }),
+    screenshot_page: tool({
+      description:
+        "Screenshot a public web page as PNG in a real headless browser: the viewport, the full page (up to 8000px tall) or one CSS-selected element, as base64 in a JSON envelope with the page title and final URL. Costs $0.01 in USDC per call via x402; a failed capture is free.",
+      args: {
+        url: tool.schema.string().describe("Public http(s) page"),
+        selector: tool.schema
+          .string()
+          .optional()
+          .describe("CSS selector to capture only that element"),
+        fullPage: tool.schema.boolean().optional(),
+        width: tool.schema.number().int().min(320).max(1920).optional(),
+        height: tool.schema.number().int().min(320).max(1920).optional(),
+      },
+      async execute(args) {
+        return pay("/screenshot", { ...args, encoding: "base64" });
+      },
+    }),
+    page_to_markdown: tool({
+      description:
+        "Scrape a public web page to clean Markdown in a real headless browser (JavaScript runs, redirects followed): the whole page or one CSS-selected element, with its title, final URL and status. Costs $0.005 in USDC per call via x402; a failed scrape is free.",
+      args: {
+        url: tool.schema.string().describe("Public http(s) page"),
+        selector: tool.schema
+          .string()
+          .optional()
+          .describe("CSS selector to convert only that element"),
+      },
+      async execute(args) {
+        return pay("/markdown", { ...args });
+      },
+    }),
+    page_to_pdf: tool({
+      description:
+        "Render a public web page to an A4 or Letter PDF in a real headless browser, as base64 in a JSON envelope with the page title and final URL. Costs $0.01 in USDC per call via x402; a failed render is free.",
+      args: {
+        url: tool.schema.string().describe("Public http(s) page"),
+        pdfFormat: tool.schema
+          .enum(["A4", "Letter"])
+          .optional()
+          .describe("Paper size, default A4"),
+      },
+      async execute(args) {
+        return pay("/pdf", { ...args, encoding: "base64" });
       },
     }),
     host_file: tool({

@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Pay one Signal Desk route with x402 and print the answer.
 //   X402_PRIVATE_KEY=0x... node pay.mjs /render '{"url":"https://example.com"}'
+//   X402_PRIVATE_KEY=0x... node pay.mjs /screenshot '{"url":"https://example.com","fullPage":true}'
+//   X402_PRIVATE_KEY=0x... node pay.mjs /markdown '{"url":"https://example.com"}'
+//   X402_PRIVATE_KEY=0x... node pay.mjs /pdf '{"url":"https://example.com","pdfFormat":"A4"}'
 //   X402_PRIVATE_KEY=0x... node pay.mjs /files --file ./report.pdf [ttlHours]
 //   X402_PRIVATE_KEY=0x... node pay.mjs /later '{"url":"https://httpbin.org/get","delaySeconds":60}'
 //   X402_PRIVATE_KEY=0x... node pay.mjs /launches '{"minutes":10,"trendOnly":true}'
@@ -23,7 +26,7 @@ const [, , route, ...rest] = process.argv;
 
 if (!PRIVATE_KEY || !route || !route.startsWith("/")) {
   console.error(
-    "Usage: X402_PRIVATE_KEY=0x... node pay.mjs </render|/files|/later|/launches|/trends> '<json body>' | --file <path> [ttlHours]",
+    "Usage: X402_PRIVATE_KEY=0x... node pay.mjs </render|/screenshot|/markdown|/pdf|/files|/later|/launches|/trends> '<json body>' | --file <path> [ttlHours]",
   );
   process.exit(2);
 }

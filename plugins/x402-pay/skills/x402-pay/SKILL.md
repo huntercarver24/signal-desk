@@ -1,16 +1,19 @@
 ---
 name: x402-pay
-description: Pay for and use the Signal Desk agent tools over x402 (render a web page to markdown/PNG/PDF, host a file, schedule a delayed HTTP callback, list the latest pump.fun token launches with the off-chain trend each matches, list what is trending across Google Trends and Polymarket). Use when the user asks to render or screenshot a page, publish a file at a URL, get a URL called later, see new pump.fun launches or current trends, or when a tool answers "402 Payment Required".
+description: Pay for and use the Signal Desk agent tools over x402 (render a web page to markdown/PNG/PDF, or one format by path: screenshot, markdown, PDF; host a file, schedule a delayed HTTP callback, list the latest pump.fun token launches with the off-chain trend each matches, list what is trending across Google Trends and Polymarket). Use when the user asks to render or screenshot a page, publish a file at a URL, get a URL called later, see new pump.fun launches or current trends, or when a tool answers "402 Payment Required".
 ---
 
 # x402-pay: paid agent tools, one cent a call
 
-Three actions and two feeds live behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`
-(the same five are MCP tools at `https://x402-mcp.huntercarver24.workers.dev/mcp`):
+Six actions and two feeds live behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`
+(the same eight are MCP tools at `https://x402-mcp.huntercarver24.workers.dev/mcp`):
 
 | action | route | price | what you get |
 |---|---|---|---|
 | render a public page | `POST /render` | $0.01 | clean markdown, a PNG screenshot or a PDF, from a real headless browser |
+| screenshot a public page | `POST /screenshot` | $0.01 | a PNG of the viewport, the full page or one CSS-selected element |
+| scrape a public page to Markdown | `POST /markdown` | $0.005 | the page, or one element of it, as clean Markdown with title, final URL and status |
+| render a public page to PDF | `POST /pdf` | $0.01 | an A4 or Letter PDF of the page |
 | host a file (up to 10 MB) | `POST /files` | $0.01 | a public download URL on that host, 1 to 168 hours, free to fetch |
 | call a URL later (60 s to 7 d) | `POST /later` | $0.005 | a job id and a free status URL; GET or POST with a JSON body |
 | latest pump.fun launches | `POST /launches` | $0.005 | every token created on pump.fun in the last N minutes (about a minute behind the chain): mint, name, symbol, creator, the creator's 7-day launch count, and the live Google Trends / Polymarket topic the name matches, if any |
@@ -42,6 +45,18 @@ node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /render '{"url":"https://example.com","
 ```
 
 ```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /screenshot '{"url":"https://example.com","fullPage":true,"encoding":"base64"}'
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /markdown '{"url":"https://example.com"}'
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /pdf '{"url":"https://example.com","pdfFormat":"A4","encoding":"base64"}'
+```
+
+```bash
 node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /files --file ./report.pdf
 ```
 
@@ -60,6 +75,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /trends '{"hours":6,"limit":25}'
 Field reference (every 4xx answer also carries a `usage` object):
 
 - `/render`: `url` (required), `format` markdown|screenshot|pdf, `selector`, `fullPage`, `width`, `height` (320–1920), `waitUntil`, `waitForSelector`, `timeoutMs` (1000–25000), `pdfFormat` A4|Letter, `encoding` binary|base64 (use base64 so the script can save the bytes).
+- `/screenshot`, `/markdown`, `/pdf`: the `/render` fields without `format` (the path fixes it; a body naming another format is refused, free), same answers. `/screenshot`: `url`, `selector`, `fullPage`, `width`, `height`, `waitUntil`, `waitForSelector`, `timeoutMs`, `encoding`. `/markdown`: the same minus `fullPage` and `encoding`. `/pdf`: `url`, `pdfFormat`, `width`, `height`, `waitUntil`, `waitForSelector`, `timeoutMs`, `encoding`.
 - `/files`: `data` (base64, required), `contentType` (required), `filename`, `ttlHours` (1–168). `--file <path>` fills data, contentType and filename from a file.
 - `/later`: `url` (required), `body` (any JSON; present = POST), `headers` (up to 16), and `delaySeconds` (60–604800) or `at` (ISO time with timezone), not both.
 - `/launches`: `minutes` (1–1440, default 10), `limit` (1–200, default 50), `trendOnly` (true = only launches matched to a live trend), `creator` (base58 wallet). Every field is optional; `{}` is a valid body. The answer is launch data only: nothing in it rates, recommends or trades a coin.

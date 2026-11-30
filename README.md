@@ -7,6 +7,9 @@ Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://ww
 | tool | HTTP route | price | what the agent gets |
 |---|---|---|---|
 | `render_page` | `POST /render` | $0.01 | a public page opened in a real headless Chrome, returned as clean Markdown, a PNG screenshot or a PDF |
+| `screenshot_page` | `POST /screenshot` | $0.01 | a PNG of the page: the viewport, the full page up to 8000px tall, or one CSS-selected element |
+| `page_to_markdown` | `POST /markdown` | $0.005 | the page as clean Markdown with its title, final URL and status, or one CSS-selected element of it |
+| `page_to_pdf` | `POST /pdf` | $0.01 | the page as an A4 or Letter PDF |
 | `host_file` | `POST /files` | $0.01 | up to 10 MB stored at a public link for 1 to 168 hours, free to download |
 | `schedule_callback` | `POST /later` | $0.005 | a URL called 60 seconds to 7 days from now (GET, or POST with a JSON body), plus a free status page |
 | `recent_launches` | `POST /launches` | $0.005 | every pump.fun token created in the last N minutes, with its creator, the creator's 7-day launch count, and the live Google Trends or Polymarket topic its name matches |
@@ -15,10 +18,10 @@ Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://ww
 | endpoint | URL |
 |---|---|
 | HTTP routes | `https://x402-paywall.huntercarver24.workers.dev` |
-| MCP, all five tools | `https://x402-mcp.huntercarver24.workers.dev/mcp` (registry: `io.github.huntercarver24/signal-desk`) |
+| MCP, all eight tools | `https://x402-mcp.huntercarver24.workers.dev/mcp` (registry: `io.github.huntercarver24/signal-desk`) |
 | MCP, the two feeds only | `https://x402-mcp.huntercarver24.workers.dev/feeds/mcp` (registry: `io.github.huntercarver24/pumpfun-trends`) |
 
-Every route's fields, limits and an example are in its 402 answer and in `GET /` on the HTTP host. Every refusal (bad input, private address, executable upload) carries the same usage object, free.
+The three single-format routes are the render engine with the format fixed by the path; a body naming another format is refused, free. Every route's fields, limits and an example are in its 402 answer and in `GET /` on the HTTP host. Every refusal (bad input, private address, executable upload) carries the same usage object, free.
 
 **Try it before paying.** [`/radar`](https://x402-paywall.huntercarver24.workers.dev/radar) shows the launch feed and trend radar 30 minutes late, free ([JSON](https://x402-paywall.huntercarver24.workers.dev/radar.json)). For free calls to the live routes, [open an issue](https://github.com/huntercarver24/signal-desk/issues) and ask for a voucher. Send it as an `X-Voucher` header on any HTTP route, or as a header on the MCP connection: the call's price comes off the voucher instead of a wallet, and a failed call is refunded.
 
@@ -57,7 +60,7 @@ console.log(res.status, await res.text());
 npx skills add huntercarver24/signal-desk
 ```
 
-Installs the [`signal-desk`](skills/signal-desk/SKILL.md) skill (Claude Code, Codex, Cursor, OpenCode and the other agents the [skills CLI](https://skills.sh) knows): the five routes, their fields and prices, and how to pay them with the x402 client the agent already has, among them `zero fetch` and `npx agentcash@latest fetch`. The paywall also serves the same facts as [`/llms.txt`](https://x402-paywall.huntercarver24.workers.dev/llms.txt), [`/openapi.json`](https://x402-paywall.huntercarver24.workers.dev/openapi.json) and [`/.well-known/x402`](https://x402-paywall.huntercarver24.workers.dev/.well-known/x402).
+Installs the [`signal-desk`](skills/signal-desk/SKILL.md) skill (Claude Code, Codex, Cursor, OpenCode and the other agents the [skills CLI](https://skills.sh) knows): the eight routes, their fields and prices, and how to pay them with the x402 client the agent already has, among them `zero fetch` and `npx agentcash@latest fetch`. The paywall also serves the same facts as [`/llms.txt`](https://x402-paywall.huntercarver24.workers.dev/llms.txt), [`/openapi.json`](https://x402-paywall.huntercarver24.workers.dev/openapi.json) and [`/.well-known/x402`](https://x402-paywall.huntercarver24.workers.dev/.well-known/x402).
 
 ### Claude Code
 
@@ -67,7 +70,7 @@ claude plugin install x402-pay@signal-desk
 export X402_PRIVATE_KEY=0x...
 ```
 
-The `x402-pay` skill teaches Claude the five routes and pays them with `scripts/pay.mjs`. Claude says the price before the first paid call, and each payment runs as a command you approve.
+The `x402-pay` skill teaches Claude the eight routes and pays them with `scripts/pay.mjs`. Claude says the price before the first paid call, and each payment runs as a command you approve.
 
 ### MCP clients that pay x402
 
@@ -104,7 +107,7 @@ console.log(result.content[0].text);
 mkdir -p .opencode/plugins && curl -fsSL https://raw.githubusercontent.com/huntercarver24/signal-desk/main/opencode/x402-tools.ts -o .opencode/plugins/x402-tools.ts
 ```
 
-Then add the dependencies listed in [`opencode/package.json`](opencode/package.json) to `.opencode/package.json`; OpenCode installs them at startup. The agent gets the five tools.
+Then add the dependencies listed in [`opencode/package.json`](opencode/package.json) to `.opencode/package.json`; OpenCode installs them at startup. The agent gets the eight tools.
 
 ### ElizaOS
 
