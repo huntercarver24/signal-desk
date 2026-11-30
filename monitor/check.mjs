@@ -28,6 +28,7 @@ const UA = "signal-desk-monitor/1 (+https://github.com/huntercarver24/signal-des
 const BASE_MAINNET = "eip155:8453";
 const PAID_ROUTES = ["/render", "/screenshot", "/markdown", "/pdf", "/files", "/later", "/launches", "/trends"];
 const MCP_TOOLS = ["render_page", "screenshot_page", "page_to_markdown", "page_to_pdf", "host_file", "schedule_callback", "recent_launches", "trending_topics"];
+const FILES_HOST = "https://x402-files.huntercarver24.workers.dev";
 const STALE = { launchesS: 15 * 60, trendsS: 30 * 60 };
 
 const results = [];
@@ -122,6 +123,12 @@ export async function run(now = new Date()) {
 		const age = (now.getTime() - polled) / 1000;
 		expect(Number.isFinite(age) && age <= STALE.trendsS, `trend sources last polled ${Number.isFinite(age) ? Math.round(age / 60) + " min ago" : "never"}`);
 		record("ok", "trend radar", `sources polled ${Math.round(age / 60)} min ago`);
+	});
+
+	await check("files host", async () => {
+		const { res, body } = await get(`${FILES_HOST}/health`);
+		expect(res.status === 200 && body && body.status === "ok", `health answered ${res.status}`);
+		record("ok", "files host", `${FILES_HOST} answers`);
 	});
 
 	await check("launch feed", async () => {

@@ -10,7 +10,7 @@ Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://ww
 | `screenshot_page` | `POST /screenshot` | $0.01 | a PNG of the page: the viewport, the full page up to 8000px tall, or one CSS-selected element |
 | `page_to_markdown` | `POST /markdown` | $0.005 | the page as clean Markdown with its title, final URL and status, or one CSS-selected element of it |
 | `page_to_pdf` | `POST /pdf` | $0.01 | the page as an A4 or Letter PDF |
-| `host_file` | `POST /files` | $0.01 | up to 10 MB stored at a public link for 1 to 168 hours, free to download |
+| `host_file` | `POST /files` | $0.01 | up to 10 MB stored at a public link for 1 to 168 hours, free to fetch; HTML, SVG and XML are served as a page on their own hostname |
 | `schedule_callback` | `POST /later` | $0.005 | a URL called 60 seconds to 7 days from now (GET, or POST with a JSON body), plus a free status page |
 | `recent_launches` | `POST /launches` | $0.005 | every pump.fun token created in the last N minutes, with its creator, the creator's 7-day launch count, and the live Google Trends or Polymarket topic its name matches |
 | `trending_topics` | `POST /trends` | $0.01 | what is trending now across Google Trends (US) and Polymarket, merged by topic, strongest first, with score, velocity, a type label and the headlines behind it |
@@ -118,6 +118,7 @@ Then add the dependencies listed in [`opencode/package.json`](opencode/package.j
 - A refused call costs nothing. Neither does a feed that has fallen behind its source: it answers 503 with `retry-after` instead of charging for stale data.
 - The launch feed and the trend radar are data only. Nothing in them rates, recommends or trades a token. Sports topics and markets are filtered out, by keywords in the title and headlines and by a model check on each topic before it is shown. The free preview also hides vulgar coin names; the paid data is as launched.
 - No caller has an account, so nothing is stored about you beyond the payment on chain. Hosted files expire at the time you choose.
+- A hosted HTML page runs on its own hostname, `x402-files.huntercarver24.workers.dev`, sandboxed: no cookies, no storage, nothing of the paywall's within reach, and not indexed by search engines.
 
 ## Status
 
