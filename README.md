@@ -2,6 +2,8 @@
 
 [![monitor](https://github.com/huntercarver24/signal-desk/actions/workflows/monitor.yml/badge.svg)](https://github.com/huntercarver24/signal-desk/actions/workflows/monitor.yml) [![Signal Desk MCP connector](https://glama.ai/mcp/connectors/io.github.huntercarver24/signal-desk/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.huntercarver24/signal-desk)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-huntercarver24-signal-desk-71e6d3d9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-huntercarver24-signal-desk-71e6d3d9)
+
 Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://www.x402.org). No account and no API key: the first call answers `402 Payment Required` with the price, the agent's wallet signs a transfer for exactly that amount, and the second call gets the result plus a receipt. Settlement happens only after the work succeeded, so a call the service refuses is never charged.
 
 | tool | HTTP route | price | what the agent gets |
