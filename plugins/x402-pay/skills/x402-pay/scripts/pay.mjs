@@ -27,7 +27,7 @@ const [, , route, ...rest] = process.argv;
 
 if (!PRIVATE_KEY || !route || !route.startsWith("/")) {
   console.error(
-    "Usage: X402_PRIVATE_KEY=0x... node pay.mjs </render|/screenshot|/markdown|/pdf|/files|/publish|/later|/launches|/trends> '<json body>' | --file <path> [ttlHours]",
+    "Usage: X402_PRIVATE_KEY=0x... node pay.mjs </render|/screenshot|/markdown|/pdf|/files|/publish|/html-to-pdf|/html-to-image|/copy|/video-clip|/video-frame|/inbox|/ask|/later|/launches|/trends> '<json body>' | --file <path> [ttlHours]",
   );
   process.exit(2);
 }

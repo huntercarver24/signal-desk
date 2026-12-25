@@ -12,7 +12,9 @@
  * Then: export X402_PRIVATE_KEY=0x... (a throwaway wallet holding cents).
  *
  * Prices: render_page $0.01, screenshot_page $0.01, page_to_markdown $0.005,
- * page_to_pdf $0.01, host_file $0.01, publish_page $0.01, schedule_callback $0.005,
+ * page_to_pdf $0.01, host_file $0.01, publish_page $0.01, html_to_pdf $0.005,
+ * html_to_image $0.005, copy_file $0.01, video_clip $0.02, video_frame $0.005,
+ * open_inbox $0.01, ask_person $0.01, schedule_callback $0.005,
  * recent_launches $0.005, trending_topics $0.01. A call the service refuses is
  * not charged.
  */
@@ -67,6 +69,17 @@ async function pay(
   const settled = receipt ? decodePaymentResponseHeader(receipt) : null;
   return `${text}\n\nsettled: ${settled ? `${settled.transaction} on ${settled.network}` : "no (nothing charged)"}`;
 }
+
+const ttlHours = tool.schema.number().int().min(1).max(168).optional();
+const source = {
+  html: tool.schema.string().optional().describe("HTML; or send markdown"),
+  markdown: tool.schema.string().optional().describe("Markdown; or send html"),
+};
+const picture = {
+  width: tool.schema.number().int().min(10).max(2000).optional(),
+  height: tool.schema.number().int().min(10).max(2000).optional(),
+  fit: tool.schema.enum(["contain", "cover", "scale-down"]).optional(),
+};
 
 export const X402ToolsPlugin: Plugin = async () => ({
   tool: {
@@ -189,16 +202,107 @@ export const X402ToolsPlugin: Plugin = async () => ({
     }),
     publish_page: tool({
       description:
-        "Publish an HTML page and get a link to share: a public web page on its own hostname, free for anyone to open for 1 to 168 hours. For reports, dashboards, charts and prototypes. Costs $0.01 in USDC per call via x402; a page that asks for a password is refused (free).",
+        "Publish a web page from HTML or Markdown and get a link to share: a public web page on its own hostname, free for anyone to open for 1 to 168 hours. For reports, dashboards, charts and prototypes. Costs $0.01 in USDC per call via x402; a page that asks for a password is refused (free).",
       args: {
         html: tool.schema
           .string()
+          .optional()
           .describe("The page's HTML, CSS and scripts inside it"),
+        markdown: tool.schema
+          .string()
+          .optional()
+          .describe("The page as Markdown instead"),
         ttlHours: tool.schema.number().int().min(1).max(168).optional(),
       },
       async execute(args) {
         return pay("/publish", { ...args });
       },
+    }),
+    html_to_pdf: tool({
+      description:
+        "Turn HTML or Markdown into a PDF at a public link: invoices, reports, letters. Costs $0.005 in USDC per call via x402; a failed render is free.",
+      args: {
+        ...source,
+        pdfFormat: tool.schema.enum(["A4", "Letter"]).optional(),
+        landscape: tool.schema.boolean().optional(),
+        filename: tool.schema.string().optional(),
+        ttlHours,
+      },
+      execute: (args) => pay("/html-to-pdf", { ...args }),
+    }),
+    html_to_image: tool({
+      description:
+        "Turn HTML or Markdown into a PNG at a public link: social cards, charts, tables. Costs $0.005 in USDC per call via x402; a failed render is free.",
+      args: {
+        ...source,
+        width: tool.schema.number().int().min(320).max(1920).optional(),
+        height: tool.schema.number().int().min(320).max(1920).optional(),
+        filename: tool.schema.string().optional(),
+        ttlHours,
+      },
+      execute: (args) => pay("/html-to-image", { ...args }),
+    }),
+    copy_file: tool({
+      description:
+        "Copy a file from a URL to a new public link for 1 to 168 hours, up to 25 MB, e.g. an AI result before its link expires. Costs $0.01 in USDC per call via x402; a source that does not answer is free.",
+      args: {
+        url: tool.schema.string().describe("Public http(s) link to the file"),
+        filename: tool.schema.string().optional(),
+        ttlHours,
+      },
+      execute: (args) => pay("/copy", { ...args }),
+    }),
+    video_clip: tool({
+      description:
+        "Cut up to 30 seconds out of a video given by URL (MP4, up to 50 MB), resized or cropped, as an MP4 at a public link. Costs $0.02 in USDC per call via x402; an unreadable video is free.",
+      args: {
+        url: tool.schema.string().describe("Public link to the video"),
+        start: tool.schema.number().min(0).max(600).optional(),
+        duration: tool.schema.number().min(1).max(30).optional(),
+        sound: tool.schema.boolean().optional(),
+        ...picture,
+        ttlHours,
+      },
+      execute: (args) => pay("/video-clip", { ...args }),
+    }),
+    video_frame: tool({
+      description:
+        "Take one frame from a video given by URL as an image at a public link: any moment, or the last one to continue an AI video from it. Costs $0.005 in USDC per call via x402; an unreadable video is free.",
+      args: {
+        url: tool.schema.string().describe("Public link to the video"),
+        at: tool.schema
+          .union([
+            tool.schema.number().min(0).max(600),
+            tool.schema.literal("last"),
+          ])
+          .optional()
+          .describe('Seconds into the video, or "last"'),
+        imageFormat: tool.schema.enum(["jpg", "png"]).optional(),
+        ...picture,
+        ttlHours,
+      },
+      execute: (args) => pay("/video-frame", { ...args }),
+    }),
+    open_inbox: tool({
+      description:
+        "Open a public URL that receives webhooks, callbacks and form posts, and a secret URL that reads them (free, ?wait=20 holds until one arrives). Costs $0.01 in USDC via x402.",
+      args: { ttlHours },
+      execute: (args) => pay("/inbox", { ...args }),
+    }),
+    ask_person: tool({
+      description:
+        "Ask a human: makes a question page to send someone, with buttons or a text box, and a secret URL where the answer appears (free to read, ?wait=20 holds until it arrives). Costs $0.01 in USDC per call via x402.",
+      args: {
+        question: tool.schema.string().max(300),
+        details: tool.schema.string().max(4000).optional(),
+        choices: tool.schema
+          .array(tool.schema.string().max(80))
+          .min(2)
+          .max(8)
+          .optional(),
+        ttlHours,
+      },
+      execute: (args) => pay("/ask", { ...args }),
     }),
     schedule_callback: tool({
       description:
