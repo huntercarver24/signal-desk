@@ -7,6 +7,9 @@
  * Run every 15 minutes by .github/workflows/monitor.yml; a failed run is what
  * makes GitHub email the repository owner. No dependencies, Node 20+.
  *
+ * A failure is checked again 45 seconds later, and only what fails both times
+ * counts: one dropped connection is not an outage.
+ *
  * Nothing here pays. The one paid route it probes answers 402 with its terms
  * before any work happens, and the request carries the User-Agent below so the
  * paywall's "[x402] knock" log can tell this check from a real caller.
@@ -31,7 +34,7 @@ const MCP_TOOLS = ["render_page", "screenshot_page", "page_to_markdown", "page_t
 const FILES_HOST = "https://x402-files.huntercarver24.workers.dev";
 const STALE = { launchesS: 15 * 60, trendsS: 30 * 60 };
 
-const results = [];
+let results = [];
 const record = (level, name, detail) => results.push({ level, name, detail });
 
 async function get(url, init = {}) {
@@ -85,6 +88,7 @@ async function mcpTools(path) {
 }
 
 export async function run(now = new Date()) {
+	results = [];
 	await check("paywall health", async () => {
 		const { res } = await get(`${PAYWALL}/__x402/health`);
 		expect(res.status === 200, `answered ${res.status}`);
@@ -175,7 +179,21 @@ function report(rows) {
 	return failed;
 }
 
+const failures = (rows) => rows.filter((r) => r.level === "fail");
+
+/** One look, or two when the first one fails; what recovered in between is only a warning. */
+export async function runTwice(look = run, pause = () => new Promise((done) => setTimeout(done, 45_000))) {
+	const first = await look();
+	if (failures(first).length === 0) return first;
+	console.log(`failed once, looking again in 45 s:\n${failures(first).map((r) => `  ${r.name}: ${r.detail}`).join("\n")}\n`);
+	await pause();
+	const second = await look();
+	const stillFailing = new Set(failures(second).map((r) => r.name));
+	const recovered = failures(first).filter((r) => !stillFailing.has(r.name));
+	return [...second, ...recovered.map((r) => ({ level: "warn", name: r.name, detail: `failed once, fine 45 s later (${r.detail})` }))];
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-	const failed = report(await run());
+	const failed = report(await runTwice());
 	process.exit(failed ? 1 : 0);
 }

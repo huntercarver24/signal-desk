@@ -1,5 +1,9 @@
 # Probes everything a paying agent touches, for free, every 15 minutes.
 # A failed run makes GitHub email the repository owner. See monitor/check.mjs.
+#
+# GitHub skips most of a short schedule (it ran this one about every 7 hours in
+# December 2026), so a timer of ours on Cloudflare starts it every 15 minutes
+# through workflow_dispatch. The schedule below stays as the backup.
 name: monitor
 on:
   schedule:
@@ -10,7 +14,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
