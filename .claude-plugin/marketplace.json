@@ -5,7 +5,7 @@
 		"url": "https://github.com/huntercarver24"
 	},
 	"metadata": {
-		"description": "Pay-per-call agent tools over x402 (USDC on Base): render a page, host a file, publish a page, make PDFs and images, cut video clips, ask a person, receive webhooks, call a URL later, pump.fun launches, trend radar."
+		"description": "Pay-per-call agent tools over x402 (USDC on Base): render a page, host a file, publish a page, make PDFs and images, cut video clips, edit pictures with words, ask a person, receive webhooks, call a URL later, pump.fun launches, trend radar."
 	},
 	"plugins": [
 		{

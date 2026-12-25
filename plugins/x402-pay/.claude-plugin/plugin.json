@@ -1,7 +1,7 @@
 {
 	"name": "x402-pay",
-	"description": "Pay the Signal Desk x402 routes per call from a throwaway USDC wallet on Base: render a page to markdown/PNG/PDF, host a file, publish a page, make PDFs and images, cut video clips, ask a person, receive webhooks, schedule a callback, read pump.fun launches and current trends.",
-	"version": "1.3.0",
+	"description": "Pay the Signal Desk x402 routes per call from a throwaway USDC wallet on Base: render a page to markdown/PNG/PDF, host a file, publish a page, make PDFs and images, cut video clips, edit pictures with words, ask a person, receive webhooks, schedule a callback, read pump.fun launches and current trends.",
+	"version": "1.4.0",
 	"author": { "name": "Hunter Carver", "url": "https://github.com/huntercarver24" },
 	"homepage": "https://github.com/huntercarver24/signal-desk",
 	"repository": "https://github.com/huntercarver24/signal-desk",

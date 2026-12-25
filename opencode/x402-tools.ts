@@ -14,9 +14,10 @@
  * Prices: render_page $0.01, screenshot_page $0.01, page_to_markdown $0.005,
  * page_to_pdf $0.01, host_file $0.01, publish_page $0.01, html_to_pdf $0.005,
  * html_to_image $0.005, copy_file $0.01, video_clip $0.02, video_frame $0.005,
- * open_inbox $0.01, ask_person $0.01, schedule_callback $0.005,
+ * edit_image $0.10, open_inbox $0.01, ask_person $0.01, schedule_callback $0.005,
  * recent_launches $0.005, trending_topics $0.01. A call the service refuses is
- * not charged.
+ * not charged; edit_image is paid first and gives the price back as a voucher if
+ * the picture cannot be made.
  */
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
@@ -282,6 +283,24 @@ export const X402ToolsPlugin: Plugin = async () => ({
         ttlHours,
       },
       execute: (args) => pay("/video-frame", { ...args }),
+    }),
+    edit_image: tool({
+      description:
+        "Edit a picture given by URL as you say in words, with an AI model, and get the result at a public link, same shape: change the background, season or light, add or remove an object, restyle it. The whole picture is redrawn, so small print and small details may change. Costs $0.10 in USDC per call via x402, paid before the work starts; if it cannot be made, the answer has a voucher for the full price. If status is \"making\", read the free statusUrl instead of paying again.",
+      args: {
+        url: tool.schema
+          .string()
+          .describe("Public link to a PNG, JPEG or WebP, up to 5 MB"),
+        prompt: tool.schema.string().max(1000).describe("What to change"),
+        acceptRules: tool.schema
+          .literal(true)
+          .describe(
+            `The user has the right to use the picture, every real person in it is an adult who agreed, and they accept ${BASE_URL}/ai-rules. Ask the user first.`,
+          ),
+        filename: tool.schema.string().optional(),
+        ttlHours,
+      },
+      execute: (args) => pay("/edit-image", { ...args }),
     }),
     open_inbox: tool({
       description:

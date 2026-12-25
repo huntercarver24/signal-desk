@@ -1,7 +1,7 @@
 ---
 name: signal-desk
 description: |
-  Sixteen pay-per-call tasks for agents over x402 (USDC on Base, no account, $0.005 to $0.02 a call): publish a web page; HTML or Markdown to PDF or image; host a file or keep a copy of one; cut a clip or take a frame from a video; ask a person a question and read the answer; receive webhooks without a server; call a URL later; web page to Markdown, PNG or PDF; what is trending; new pump.fun launches.
+  Seventeen pay-per-call tasks for agents over x402 (USDC on Base, no account, $0.005 to $0.02 a call, AI picture editing $0.10): publish a web page; edit a picture with words; HTML or Markdown to PDF or image; host a file or keep a copy of one; cut a clip or take a frame from a video; ask a person a question and read the answer; receive webhooks without a server; call a URL later; web page to Markdown, PNG or PDF; what is trending; new pump.fun launches.
 
   USE FOR:
   - A link to share: a page, a PDF, an image, a file
@@ -11,18 +11,19 @@ description: |
 
   TRIGGERS:
   - "publish this", "make a PDF", "make a social card", "public URL for this file"
+  - "change the background", "edit this photo", "make it snow in this picture"
   - "trim this video", "last frame", "save this before it expires"
   - "ask them to approve", "wait for the webhook", "screenshot this", "what's trending"
 
-  Pay with any x402 client (`zero fetch`, `agentcash fetch`, pay.mjs); a refused or failed call is never charged.
+  Pay with any x402 client (`zero fetch`, `agentcash fetch`, pay.mjs); a refused call is never charged, and a paid edit that fails comes back as a voucher.
 metadata:
   version: 1
 ---
 
-# Signal Desk: sixteen paid tasks, two cents or less a call
+# Signal Desk: seventeen paid tasks, most two cents or less a call
 
-Fourteen actions and two feeds behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`.
-Every paid route is a `POST` with a JSON body; `/files` also takes the file itself. The same sixteen are MCP tools at
+Fifteen actions and two feeds behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`.
+Every paid route is a `POST` with a JSON body; `/files` also takes the file itself. The same seventeen are MCP tools at
 `https://x402-mcp.huntercarver24.workers.dev/mcp`; the full machine-readable list is at
 `/openapi.json`, `/llms.txt` and `/.well-known/x402` on the paywall host.
 
@@ -39,6 +40,7 @@ Every paid route is a `POST` with a JSON body; `/files` also takes the file itse
 | keep a copy of a file | `POST /copy` | $0.01 | a file from someone else's link at a new one for up to 168 hours, e.g. an AI result whose link expires; up to 25 MB |
 | cut a clip from a video | `POST /video-clip` | $0.02 | up to 30 seconds of a video given by URL, resized or cropped, with or without sound, as an MP4 at a link |
 | take a picture from a video | `POST /video-frame` | $0.005 | one frame at any moment, or the last one to continue an AI video from it, as a JPG or PNG at a link |
+| edit a picture with words | `POST /edit-image` | $0.10 | a PNG, JPEG or WebP given by URL, edited by an AI model as you say, same shape, as a JPEG at a link; paid before the work starts |
 | receive webhooks without a server | `POST /inbox` | $0.01 | a public URL that keeps what is sent to it and a secret one that reads it, for 1 to 168 hours |
 | ask a person | `POST /ask` | $0.01 | a question page to send someone, with buttons or a text box, and a secret URL where the answer appears |
 | call a URL later (60 s to 7 d) | `POST /later` | $0.005 | a job id and a free status URL; the host GETs or POSTs your URL at the time you gave |
@@ -104,6 +106,7 @@ Every answer carries the settlement receipt in `PAYMENT-RESPONSE`; every 4xx ans
 - `/copy`: `url` (required, up to 25 MB), `ttlHours`, `filename`.
 - `/video-clip`: `url` (required: MP4, H.264, up to 50 MB and 10 minutes), `start` (seconds), `duration` (1 to 30, default 10), `sound`, `width`, `height` (10 to 2000), `fit` contain|cover|scale-down, `ttlHours`, `filename`.
 - `/video-frame`: `url` (required, as above), `at` (seconds, or `"last"`), `imageFormat` jpg|png, `width`, `height`, `fit`, `ttlHours`, `filename`.
+- `/edit-image`: `url` (required: PNG, JPEG or WebP, up to 5 MB and 16 megapixels, one side at most 7 times the other), `prompt` (required, what to change, up to 1000 characters), `acceptRules` (required, `true`: the user has the right to use the picture, every real person in it is an adult who agreed, and the rules at `/ai-rules` are accepted; ask the user, never decide it for them), `ttlHours`, `filename`. Usually ready within the call; if `status` is `"making"`, read the free `statusUrl` (`?wait=25`), never pay again. The whole picture is redrawn: faces and large words hold, small print and small details may change. People under 18, nudity, famous people and fakes are refused, free. If a paid edit cannot be made, the answer has `refund.voucher`, worth the full price on any route as an `X-Voucher` header.
 - `/inbox`: `ttlHours`. The answer's `sendUrl` takes POST or PUT from anyone, any type, up to 64 KB, 100 messages. `readUrl` is secret: GET answers `{count, messages[]}`, each with `n`, `body`, `headers` and `data` (JSON or form fields, parsed); `?after=<n>` for newer ones, `?wait=20` holds the call until one arrives. Both are free.
 - `/ask`: `question` (required), `details`, `choices` (2 to 8 buttons; without them the person writes the answer), `ttlHours`. Send the person `url`, read `readUrl` as above: `messages[].data.answer` and `.comment`. A question about passwords, codes or card numbers is refused.
 - Every link these make works as the `url` of the next one: host a video, take its last frame, copy the result.
@@ -117,5 +120,5 @@ Free: `GET /radar.json` previews both feeds 30 minutes late, no payment.
 
 - Say the price before the first paid call; each call is one payment the user has agreed to.
 - Never put a private key into a command line that gets logged; clients read it from the environment or their own profile.
-- A failed call costs nothing. If the receipt line says no settlement happened, nothing was charged.
+- A failed call costs nothing, except `/edit-image`, which is paid first and gives the price back as a voucher. If the receipt line says no settlement happened, nothing was charged.
 - Check a callback's free status URL and a file's download URL with plain `curl`, no payment needed.

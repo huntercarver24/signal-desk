@@ -1,12 +1,12 @@
 ---
 name: x402-pay
-description: Pay for and use the Signal Desk agent tools over x402 (render a web page to markdown/PNG/PDF, or one format by path: screenshot, markdown, PDF; host a file at a public URL, publish a web page, make a PDF or image from HTML or Markdown, copy a file to a new link, cut a clip or take a frame from a video, ask a person a question, receive webhooks, schedule a delayed HTTP callback, list the latest pump.fun token launches with the off-chain trend each matches, list what is trending across Google Trends and Polymarket). Use when the user asks to render or screenshot a page, publish a file at a URL, get a URL called later, see new pump.fun launches or current trends, or when a tool answers "402 Payment Required".
+description: Pay for and use the Signal Desk agent tools over x402 (render a web page to markdown/PNG/PDF, or one format by path: screenshot, markdown, PDF; host a file at a public URL, publish a web page, make a PDF or image from HTML or Markdown, copy a file to a new link, cut a clip or take a frame from a video, edit a picture with words, ask a person a question, receive webhooks, schedule a delayed HTTP callback, list the latest pump.fun token launches with the off-chain trend each matches, list what is trending across Google Trends and Polymarket). Use when the user asks to render or screenshot a page, publish a file at a URL, get a URL called later, see new pump.fun launches or current trends, or when a tool answers "402 Payment Required".
 ---
 
-# x402-pay: paid agent tools, two cents or less a call
+# x402-pay: paid agent tools, most two cents or less a call
 
-Fourteen actions and two feeds live behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`
-(the same sixteen are MCP tools at `https://x402-mcp.huntercarver24.workers.dev/mcp`):
+Fifteen actions and two feeds live behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`
+(the same seventeen are MCP tools at `https://x402-mcp.huntercarver24.workers.dev/mcp`):
 
 | action | route | price | what you get |
 |---|---|---|---|
@@ -21,6 +21,7 @@ Fourteen actions and two feeds live behind an x402 paywall at `https://x402-payw
 | keep a copy of a file | `POST /copy` | $0.01 | a file from someone else's link at a new one for up to 168 hours, e.g. an AI result whose link expires; up to 25 MB |
 | cut a clip from a video | `POST /video-clip` | $0.02 | up to 30 seconds of a video given by URL, resized or cropped, with or without sound, as an MP4 at a link |
 | take a picture from a video | `POST /video-frame` | $0.005 | one frame at any moment, or the last one to continue an AI video from it, as a JPG or PNG at a link |
+| edit a picture with words | `POST /edit-image` | $0.10 | a PNG, JPEG or WebP given by URL, edited by an AI model as you say, same shape, as a JPEG at a link; paid before the work starts |
 | receive webhooks without a server | `POST /inbox` | $0.01 | a public URL that keeps what is sent to it and a secret one that reads it, for 1 to 168 hours |
 | ask a person | `POST /ask` | $0.01 | a question page to send someone, with buttons or a text box, and a secret URL where the answer appears |
 | call a URL later (60 s to 7 d) | `POST /later` | $0.005 | a job id and a free status URL; GET or POST with a JSON body |
@@ -95,6 +96,7 @@ Field reference (every 4xx answer also carries a `usage` object):
 - `/copy`: `url` (required, up to 25 MB), `ttlHours`, `filename`.
 - `/video-clip`: `url` (required: MP4, H.264, up to 50 MB and 10 minutes), `start` (seconds), `duration` (1 to 30, default 10), `sound`, `width`, `height` (10 to 2000), `fit` contain|cover|scale-down, `ttlHours`, `filename`.
 - `/video-frame`: `url` (required, as above), `at` (seconds, or `"last"`), `imageFormat` jpg|png, `width`, `height`, `fit`, `ttlHours`, `filename`.
+- `/edit-image`: `url` (required: PNG, JPEG or WebP, up to 5 MB and 16 megapixels, one side at most 7 times the other), `prompt` (required, what to change, up to 1000 characters), `acceptRules` (required, `true`: the user has the right to use the picture, every real person in it is an adult who agreed, and the rules at `/ai-rules` are accepted; ask the user, never decide it for them), `ttlHours`, `filename`. Usually ready within the call; if `status` is `"making"`, read the free `statusUrl` (`?wait=25`), never pay again. The whole picture is redrawn: faces and large words hold, small print and small details may change. People under 18, nudity, famous people and fakes are refused, free. If a paid edit cannot be made, the answer has `refund.voucher`, worth the full price on any route as an `X-Voucher` header.
 - `/inbox`: `ttlHours`. The answer's `sendUrl` takes POST or PUT from anyone, any type, up to 64 KB, 100 messages. `readUrl` is secret: GET answers `{count, messages[]}`, each with `n`, `body`, `headers` and `data` (JSON or form fields, parsed); `?after=<n>` for newer ones, `?wait=20` holds the call until one arrives. Both are free.
 - `/ask`: `question` (required), `details`, `choices` (2 to 8 buttons; without them the person writes the answer), `ttlHours`. Send the person `url`, read `readUrl` as above: `messages[].data.answer` and `.comment`. A question about passwords, codes or card numbers is refused.
 - Every link these make works as the `url` of the next one: host a video, take its last frame, copy the result.
@@ -106,5 +108,5 @@ Field reference (every 4xx answer also carries a `usage` object):
 
 - Tell the user the price before the first paid call in a session; each call is one payment, and the user approves each run of the script.
 - Never put a real person's private key into a command line that gets logged; read it from the environment.
-- A failed call costs nothing: the receipt line says so when no settlement happened. A feed that has fallen behind its source answers 503 with retry-after, also free.
+- A failed call costs nothing, except `/edit-image`, which is paid first and gives the price back as a voucher: the receipt line says so when no settlement happened. A feed that has fallen behind its source answers 503 with retry-after, also free.
 - Check the free status URL of a callback with plain `curl`, no payment needed.
