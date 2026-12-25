@@ -4,7 +4,8 @@
 //   X402_PRIVATE_KEY=0x... node pay.mjs /screenshot '{"url":"https://example.com","fullPage":true}'
 //   X402_PRIVATE_KEY=0x... node pay.mjs /markdown '{"url":"https://example.com"}'
 //   X402_PRIVATE_KEY=0x... node pay.mjs /pdf '{"url":"https://example.com","pdfFormat":"A4"}'
-//   X402_PRIVATE_KEY=0x... node pay.mjs /files --file ./report.pdf [ttlHours]
+//   X402_PRIVATE_KEY=0x... node pay.mjs /files --file ./input.png [ttlHours]
+//   X402_PRIVATE_KEY=0x... node pay.mjs /publish --file ./report.html [ttlHours]
 //   X402_PRIVATE_KEY=0x... node pay.mjs /later '{"url":"https://httpbin.org/get","delaySeconds":60}'
 //   X402_PRIVATE_KEY=0x... node pay.mjs /launches '{"minutes":10,"trendOnly":true}'
 //   X402_PRIVATE_KEY=0x... node pay.mjs /trends '{"hours":6,"limit":25}'
@@ -26,7 +27,7 @@ const [, , route, ...rest] = process.argv;
 
 if (!PRIVATE_KEY || !route || !route.startsWith("/")) {
   console.error(
-    "Usage: X402_PRIVATE_KEY=0x... node pay.mjs </render|/screenshot|/markdown|/pdf|/files|/later|/launches|/trends> '<json body>' | --file <path> [ttlHours]",
+    "Usage: X402_PRIVATE_KEY=0x... node pay.mjs </render|/screenshot|/markdown|/pdf|/files|/publish|/later|/launches|/trends> '<json body>' | --file <path> [ttlHours]",
   );
   process.exit(2);
 }
@@ -45,32 +46,46 @@ const TYPES = {
   ".csv": "text/csv",
   ".html": "text/html",
   ".zip": "application/zip",
+  ".avif": "image/avif",
   ".mp4": "video/mp4",
+  ".mov": "video/quicktime",
+  ".webm": "video/webm",
   ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".m4a": "audio/mp4",
+  ".glb": "model/gltf-binary",
 };
-
-let payload;
-if (rest[0] === "--file") {
-  const file = rest[1];
-  const bytes = readFileSync(file);
-  payload = {
-    data: bytes.toString("base64"),
-    contentType:
-      TYPES[extname(file).toLowerCase()] || "application/octet-stream",
-    filename: basename(file),
-  };
-  if (rest[2]) payload.ttlHours = Number(rest[2]);
-  console.error(`${file}: ${bytes.length} bytes as ${payload.contentType}`);
-} else {
-  payload = JSON.parse(rest[0] || "{}");
-}
 
 const endpoint = `${BASE_URL}${route}`;
 const headers = {
   "Content-Type": "application/json",
   Accept: "application/json",
 };
-const body = JSON.stringify(payload);
+let body;
+if (rest[0] === "--file") {
+  const file = rest[1];
+  const bytes = readFileSync(file);
+  const contentType =
+    TYPES[extname(file).toLowerCase()] || "application/octet-stream";
+  const ttlHours = rest[2] ? Number(rest[2]) : undefined;
+  if (contentType === "application/json") {
+    // A JSON body is read as the upload form, so a JSON file goes inside one.
+    body = JSON.stringify({
+      data: bytes.toString("base64"),
+      contentType,
+      filename: basename(file),
+      ttlHours,
+    });
+  } else {
+    body = bytes;
+    headers["Content-Type"] = contentType;
+    headers["X-Filename"] = encodeURIComponent(basename(file));
+    if (ttlHours) headers["X-TTL-Hours"] = String(ttlHours);
+  }
+  console.error(`${file}: ${bytes.length} bytes as ${contentType}`);
+} else {
+  body = JSON.stringify(JSON.parse(rest[0] || "{}"));
+}
 
 // 1. Terms first, so the price is known before anything is signed.
 const first = await fetch(endpoint, { method: "POST", headers, body });

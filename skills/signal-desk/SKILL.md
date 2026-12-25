@@ -1,30 +1,31 @@
 ---
 name: signal-desk
 description: |
-  Pay-per-call tools for agents over x402 (USDC on Base, no account or API key): web page to Markdown, PNG or PDF ($0.01; by path: /screenshot $0.01, /markdown $0.005, /pdf $0.01); host a file or HTML page at a public URL ($0.01); call a URL later, 60 s to 7 days out ($0.005); pump.fun launches matched to live trends ($0.005); what is trending now on Google Trends and Polymarket ($0.01).
+  Pay-per-call tools for agents over x402 (USDC on Base, no account): web page to Markdown, PNG or PDF ($0.01; by path: /screenshot $0.01, /markdown $0.005, /pdf $0.01); host an image, video or any file at a public URL ($0.01); publish an HTML page ($0.01); call a URL later, 60 s to 7 days out ($0.005); pump.fun launches matched to live trends ($0.005); what is trending now ($0.01).
 
   USE FOR:
   - A page as clean Markdown, a screenshot or a PDF
-  - A file online at a public download URL
+  - A public URL for a file, e.g. the input of an AI image or video tool
+  - An HTML page online, with a link to share
   - A URL called later (a delayed webhook)
-  - New pump.fun launches, with the trend each matches
-  - What is trending right now, with scores and headlines
+  - New pump.fun launches
+  - What is trending right now
 
   TRIGGERS:
   - "render this page", "screenshot this", "page to markdown", "save as PDF"
-  - "host this file", "publish this page", "public link"
+  - "host this file", "public URL for this image", "publish this page"
   - "call this URL in an hour", "ping my webhook later"
-  - "new pump.fun launches", "what's trending", "trending topics"
+  - "new pump.fun launches", "what's trending"
 
   Pay with any x402 client (`zero fetch`, `agentcash fetch`, pay.mjs); a refused or failed call is never charged.
 metadata:
   version: 1
 ---
 
-# Signal Desk: eight paid tools, one cent or less a call
+# Signal Desk: nine paid tools, one cent or less a call
 
-Six actions and two feeds behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`.
-Every paid route is a `POST` with a JSON body. The same eight are MCP tools at
+Seven actions and two feeds behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`.
+Every paid route is a `POST` with a JSON body; `/files` also takes the file itself. The same nine are MCP tools at
 `https://x402-mcp.huntercarver24.workers.dev/mcp`; the full machine-readable list is at
 `/openapi.json`, `/llms.txt` and `/.well-known/x402` on the paywall host.
 
@@ -34,7 +35,8 @@ Every paid route is a `POST` with a JSON body. The same eight are MCP tools at
 | screenshot a public page | `POST /screenshot` | $0.01 | a PNG of the viewport, the full page (up to 8000px tall) or one CSS-selected element, with the page title, final URL and status |
 | scrape a public page to Markdown | `POST /markdown` | $0.005 | the page, or one CSS-selected element of it, as clean Markdown with its title, final URL and status |
 | render a public page to PDF | `POST /pdf` | $0.01 | an A4 or Letter PDF of the page |
-| host a file (up to 10 MB) | `POST /files` | $0.01 | a public URL for 1 to 168 hours, free to fetch; HTML, SVG and XML as a page on their own hostname |
+| host a file (up to 25 MB) | `POST /files` | $0.01 | a public URL for 1 to 168 hours, free to fetch, ready to be the input of an AI image or video tool |
+| publish an HTML page | `POST /publish` | $0.01 | a link anyone can open for 1 to 168 hours, on its own hostname, sandboxed |
 | call a URL later (60 s to 7 d) | `POST /later` | $0.005 | a job id and a free status URL; the host GETs or POSTs your URL at the time you gave |
 | latest pump.fun launches | `POST /launches` | $0.005 | every token created on pump.fun in the last N minutes (about a minute behind the chain), with the creator wallet, its 7-day launch count, and the Google Trends / Polymarket topic the name matches, if any |
 | what is trending now | `POST /trends` | $0.01 | topics trending across Google Trends (US) and Polymarket, merged, strongest first, with score, velocity, type label, headlines and matching launch counts |
@@ -56,6 +58,12 @@ header; an x402 client signs a USDC transfer for exactly those terms and retries
 
 ```bash
 zero fetch https://x402-paywall.huntercarver24.workers.dev/trends -d '{"hours":6,"limit":25}' --max-pay 0.02
+```
+
+A file goes as it is, and the `url` that comes back goes into the next tool:
+
+```bash
+zero fetch https://x402-paywall.huntercarver24.workers.dev/files -d @input.png -H 'content-type:image/png' --max-pay 0.02
 ```
 
 `zero search "what is trending right now"` or `zero search "host a file and get a public URL"`
@@ -85,7 +93,8 @@ Every answer carries the settlement receipt in `PAYMENT-RESPONSE`; every 4xx ans
 
 - `/render`: `url` (required), `format` markdown|screenshot|pdf, `selector`, `fullPage`, `width`, `height` (320 to 1920), `waitUntil`, `waitForSelector`, `timeoutMs` (1000 to 25000), `pdfFormat` A4|Letter, `encoding` binary|base64. Private addresses are refused.
 - `/screenshot`, `/markdown`, `/pdf`: the `/render` fields without `format` (the path fixes it; a body naming another format is refused, free), same answers as `/render`. `/screenshot`: `url`, `selector`, `fullPage`, `width`, `height`, `waitUntil`, `waitForSelector`, `timeoutMs`, `encoding`. `/markdown`: the same minus `fullPage` and `encoding`. `/pdf`: `url`, `pdfFormat`, `width`, `height`, `waitUntil`, `waitForSelector`, `timeoutMs`, `encoding`.
-- `/files`: `data` (base64, required), `contentType` (required), `filename`, `ttlHours` (1 to 168, default 24). Executables are refused. The answer's `url` is free to fetch, readable everywhere within about a minute: HTML, SVG and XML come back as a page on their own hostname (`x402-files.huntercarver24.workers.dev/<id>`, sandboxed, no cookies), every other type from the paywall host.
+- `/files`: send the file itself as the body with its type in `Content-Type` (up to 25 MB; optional headers `X-Filename`, `X-TTL-Hours`), or JSON with `data` (base64, up to 10 MB), `contentType`, `filename`, `ttlHours` (1 to 168, default 24). A `.json` file goes the JSON way. Executables are refused. The answer's `url` ends in the type's extension, is free to fetch, answers byte ranges and is readable everywhere within about a minute, so it can be the input of an AI image, video or audio tool. HTML, SVG and XML open as a page on their own hostname (`x402-files.huntercarver24.workers.dev/<id>`, sandboxed, no cookies).
+- `/publish`: `html` (required, up to 10 MB), `ttlHours` (1 to 168, default 24), `filename`; or the page as the body with `Content-Type: text/html`. The answer's `url` is the page, open to anyone until it expires. No markup, or a page that asks for a password, is refused, free.
 - `/later`: `url` (required, public), `body` (any JSON; present = POST, absent = GET), `headers` (up to 16), and `delaySeconds` (60 to 604800) or `at` (ISO time with timezone), not both. One retry, 10-second timeout. `GET /later/<id>` is free and reports whether it fired and what the callee answered.
 - `/launches`: `minutes` (1 to 1440, default 10), `limit` (1 to 200, default 50), `trendOnly` (true = only launches matched to a live trend), `creator` (base58 wallet). All optional; `{}` is a valid body. Launch data only: nothing in it rates, recommends or trades a coin.
 - `/trends`: `hours` (1 to 48, default 6), `limit` (1 to 100, default 25), `source` google_trends|polymarket, `minScore`. All optional. Sources are polled every five minutes; sports markets and matchups are left out.

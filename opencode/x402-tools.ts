@@ -12,7 +12,7 @@
  * Then: export X402_PRIVATE_KEY=0x... (a throwaway wallet holding cents).
  *
  * Prices: render_page $0.01, screenshot_page $0.01, page_to_markdown $0.005,
- * page_to_pdf $0.01, host_file $0.01, schedule_callback $0.005,
+ * page_to_pdf $0.01, host_file $0.01, publish_page $0.01, schedule_callback $0.005,
  * recent_launches $0.005, trending_topics $0.01. A call the service refuses is
  * not charged.
  */
@@ -43,14 +43,21 @@ function payingFetch(): typeof fetch {
   return wrapFetchWithPayment(fetch, client);
 }
 
+/** `body` as JSON, or a file as it is with its own headers. */
 async function pay(
   route: string,
-  body: Record<string, unknown>,
+  body: Record<string, unknown> | Buffer,
+  fileHeaders: Record<string, string> = {},
 ): Promise<string> {
+  const isFile = Buffer.isBuffer(body);
   const res = await payingFetch()(`${BASE_URL}${route}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(body),
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...fileHeaders,
+    },
+    body: isFile ? new Uint8Array(body) : JSON.stringify(body),
   });
   const text = await res.text();
   if (!res.ok) {
@@ -130,7 +137,7 @@ export const X402ToolsPlugin: Plugin = async () => ({
     }),
     host_file: tool({
       description:
-        "Host a local file (up to 10 MB) at a public URL for 1 to 168 hours. Costs $0.01 in USDC per call via x402. Executables are refused (free).",
+        "Host a local file (up to 25 MB) at a public URL for 1 to 168 hours, free to fetch: an image, video, audio file, PDF or any other file, e.g. as the input URL of an AI image or video generator. Costs $0.01 in USDC per call via x402. Executables are refused (free).",
       args: {
         path: tool.schema.string().describe("Local file to upload"),
         contentType: tool.schema
@@ -143,23 +150,54 @@ export const X402ToolsPlugin: Plugin = async () => ({
         const types: Record<string, string> = {
           ".png": "image/png",
           ".jpg": "image/jpeg",
+          ".jpeg": "image/jpeg",
+          ".gif": "image/gif",
+          ".webp": "image/webp",
           ".pdf": "application/pdf",
           ".txt": "text/plain",
           ".md": "text/markdown",
           ".json": "application/json",
           ".csv": "text/csv",
           ".html": "text/html",
+          ".mp4": "video/mp4",
+          ".mov": "video/quicktime",
+          ".webm": "video/webm",
+          ".mp3": "audio/mpeg",
+          ".wav": "audio/wav",
         };
         const bytes = readFileSync(args.path);
-        return pay("/files", {
-          data: bytes.toString("base64"),
-          contentType:
-            args.contentType ??
-            types[extname(args.path).toLowerCase()] ??
-            "application/octet-stream",
-          filename: basename(args.path),
-          ...(args.ttlHours ? { ttlHours: args.ttlHours } : {}),
+        const filename = basename(args.path);
+        const contentType =
+          args.contentType ??
+          types[extname(args.path).toLowerCase()] ??
+          "application/octet-stream";
+        // A JSON body is read as the upload form, so a JSON file goes inside one.
+        if (contentType.startsWith("application/json")) {
+          return pay("/files", {
+            data: bytes.toString("base64"),
+            contentType,
+            filename,
+            ...(args.ttlHours ? { ttlHours: args.ttlHours } : {}),
+          });
+        }
+        return pay("/files", bytes, {
+          "Content-Type": contentType,
+          "X-Filename": encodeURIComponent(filename),
+          ...(args.ttlHours ? { "X-TTL-Hours": String(args.ttlHours) } : {}),
         });
+      },
+    }),
+    publish_page: tool({
+      description:
+        "Publish an HTML page and get a link to share: a public web page on its own hostname, free for anyone to open for 1 to 168 hours. For reports, dashboards, charts and prototypes. Costs $0.01 in USDC per call via x402; a page that asks for a password is refused (free).",
+      args: {
+        html: tool.schema
+          .string()
+          .describe("The page's HTML, CSS and scripts inside it"),
+        ttlHours: tool.schema.number().int().min(1).max(168).optional(),
+      },
+      async execute(args) {
+        return pay("/publish", { ...args });
       },
     }),
     schedule_callback: tool({

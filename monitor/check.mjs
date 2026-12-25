@@ -26,8 +26,8 @@ const PAYWALL = (process.env.PAYWALL_URL || "https://x402-paywall.huntercarver24
 const MCP = (process.env.MCP_URL || "https://x402-mcp.huntercarver24.workers.dev").replace(/\/$/, "");
 const UA = "signal-desk-monitor/1 (+https://github.com/huntercarver24/signal-desk)";
 const BASE_MAINNET = "eip155:8453";
-const PAID_ROUTES = ["/render", "/screenshot", "/markdown", "/pdf", "/files", "/later", "/launches", "/trends"];
-const MCP_TOOLS = ["render_page", "screenshot_page", "page_to_markdown", "page_to_pdf", "host_file", "schedule_callback", "recent_launches", "trending_topics"];
+const PAID_ROUTES = ["/render", "/screenshot", "/markdown", "/pdf", "/files", "/publish", "/later", "/launches", "/trends"];
+const MCP_TOOLS = ["render_page", "screenshot_page", "page_to_markdown", "page_to_pdf", "host_file", "publish_page", "schedule_callback", "recent_launches", "trending_topics"];
 const FILES_HOST = "https://x402-files.huntercarver24.workers.dev";
 const STALE = { launchesS: 15 * 60, trendsS: 30 * 60 };
 

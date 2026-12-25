@@ -1,12 +1,12 @@
 ---
 name: x402-pay
-description: Pay for and use the Signal Desk agent tools over x402 (render a web page to markdown/PNG/PDF, or one format by path: screenshot, markdown, PDF; host a file, schedule a delayed HTTP callback, list the latest pump.fun token launches with the off-chain trend each matches, list what is trending across Google Trends and Polymarket). Use when the user asks to render or screenshot a page, publish a file at a URL, get a URL called later, see new pump.fun launches or current trends, or when a tool answers "402 Payment Required".
+description: Pay for and use the Signal Desk agent tools over x402 (render a web page to markdown/PNG/PDF, or one format by path: screenshot, markdown, PDF; host a file at a public URL, publish an HTML page, schedule a delayed HTTP callback, list the latest pump.fun token launches with the off-chain trend each matches, list what is trending across Google Trends and Polymarket). Use when the user asks to render or screenshot a page, publish a file at a URL, get a URL called later, see new pump.fun launches or current trends, or when a tool answers "402 Payment Required".
 ---
 
 # x402-pay: paid agent tools, one cent a call
 
-Six actions and two feeds live behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`
-(the same eight are MCP tools at `https://x402-mcp.huntercarver24.workers.dev/mcp`):
+Seven actions and two feeds live behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`
+(the same nine are MCP tools at `https://x402-mcp.huntercarver24.workers.dev/mcp`):
 
 | action | route | price | what you get |
 |---|---|---|---|
@@ -14,7 +14,8 @@ Six actions and two feeds live behind an x402 paywall at `https://x402-paywall.h
 | screenshot a public page | `POST /screenshot` | $0.01 | a PNG of the viewport, the full page or one CSS-selected element |
 | scrape a public page to Markdown | `POST /markdown` | $0.005 | the page, or one element of it, as clean Markdown with title, final URL and status |
 | render a public page to PDF | `POST /pdf` | $0.01 | an A4 or Letter PDF of the page |
-| host a file (up to 10 MB) | `POST /files` | $0.01 | a public URL, 1 to 168 hours, free to fetch; HTML, SVG and XML as a page on their own hostname |
+| host a file (up to 25 MB) | `POST /files` | $0.01 | a public URL, 1 to 168 hours, free to fetch, ready to be the input of an AI image or video tool |
+| publish an HTML page | `POST /publish` | $0.01 | a link anyone can open for 1 to 168 hours, on its own hostname |
 | call a URL later (60 s to 7 d) | `POST /later` | $0.005 | a job id and a free status URL; GET or POST with a JSON body |
 | latest pump.fun launches | `POST /launches` | $0.005 | every token created on pump.fun in the last N minutes (about a minute behind the chain): mint, name, symbol, creator, the creator's 7-day launch count, and the live Google Trends / Polymarket topic the name matches, if any |
 | what is trending now | `POST /trends` | $0.01 | topics trending across Google Trends (US) and Polymarket, merged, strongest first, with score, velocity, type label, headlines and how many launches match each |
@@ -57,7 +58,11 @@ node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /pdf '{"url":"https://example.com","pdf
 ```
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /files --file ./report.pdf
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /files --file ./input.png 2
+```
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/pay.mjs /publish --file ./report.html
 ```
 
 ```bash
@@ -76,7 +81,8 @@ Field reference (every 4xx answer also carries a `usage` object):
 
 - `/render`: `url` (required), `format` markdown|screenshot|pdf, `selector`, `fullPage`, `width`, `height` (320–1920), `waitUntil`, `waitForSelector`, `timeoutMs` (1000–25000), `pdfFormat` A4|Letter, `encoding` binary|base64 (use base64 so the script can save the bytes).
 - `/screenshot`, `/markdown`, `/pdf`: the `/render` fields without `format` (the path fixes it; a body naming another format is refused, free), same answers. `/screenshot`: `url`, `selector`, `fullPage`, `width`, `height`, `waitUntil`, `waitForSelector`, `timeoutMs`, `encoding`. `/markdown`: the same minus `fullPage` and `encoding`. `/pdf`: `url`, `pdfFormat`, `width`, `height`, `waitUntil`, `waitForSelector`, `timeoutMs`, `encoding`.
-- `/files`: `data` (base64, required), `contentType` (required), `filename`, `ttlHours` (1–168). `--file <path>` fills data, contentType and filename from a file. HTML, SVG and XML are answered with a page URL on `x402-files.huntercarver24.workers.dev` (sandboxed, no cookies); other types with `/f/<id>` on the paywall host.
+- `/files`: send the file itself as the body with its type in `Content-Type` (up to 25 MB; optional headers `X-Filename`, `X-TTL-Hours`), or JSON with `data` (base64, up to 10 MB), `contentType`, `filename`, `ttlHours` (1 to 168, default 24). A `.json` file goes the JSON way. Executables are refused. The answer's `url` ends in the type's extension, is free to fetch, answers byte ranges and is readable everywhere within about a minute, so it can be the input of an AI image, video or audio tool. HTML, SVG and XML open as a page on their own hostname (`x402-files.huntercarver24.workers.dev/<id>`, sandboxed, no cookies). `--file <path> [ttlHours]` sends a file from disk with its type and name.
+- `/publish`: `html` (required, up to 10 MB), `ttlHours` (1 to 168, default 24), `filename`; or the page as the body with `Content-Type: text/html`. The answer's `url` is the page, open to anyone until it expires. `--file <page.html> [ttlHours]` works here too. No markup, or a page that asks for a password, is refused, free.
 - `/later`: `url` (required), `body` (any JSON; present = POST), `headers` (up to 16), and `delaySeconds` (60–604800) or `at` (ISO time with timezone), not both.
 - `/launches`: `minutes` (1–1440, default 10), `limit` (1–200, default 50), `trendOnly` (true = only launches matched to a live trend), `creator` (base58 wallet). Every field is optional; `{}` is a valid body. The answer is launch data only: nothing in it rates, recommends or trades a coin.
 - `/trends`: `hours` (1–48, default 6), `limit` (1–100, default 25), `source` google_trends|polymarket, `minScore`. All optional. Sources are polled every five minutes; sports markets and matchups are left out.
