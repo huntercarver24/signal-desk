@@ -13,11 +13,12 @@
  *
  * Prices: render_page $0.01, screenshot_page $0.01, page_to_markdown $0.005,
  * page_to_pdf $0.01, host_file $0.01, publish_page $0.01, html_to_pdf $0.005,
- * html_to_image $0.005, copy_file $0.01, video_clip $0.02, video_frame $0.005,
- * text_to_image $0.01, edit_image $0.10, open_inbox $0.01, ask_person $0.01,
- * schedule_callback $0.005, recent_launches $0.005, trending_topics $0.01. A call
- * the service refuses is not charged; text_to_image and edit_image are paid first
- * and give the price back as a voucher if the picture cannot be made.
+ * html_to_image $0.005, document_to_markdown $0.01, copy_file $0.01, video_clip
+ * $0.02, video_frame $0.005, text_to_image $0.01, edit_image $0.10, open_inbox
+ * $0.01, ask_person $0.01, schedule_callback $0.005, recent_launches $0.005,
+ * trending_topics $0.01. A call the service refuses is not charged; text_to_image
+ * and edit_image are paid first and give the price back as a voucher if the
+ * picture cannot be made.
  */
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
@@ -242,6 +243,28 @@ export const X402ToolsPlugin: Plugin = async () => ({
         ttlHours,
       },
       execute: (args) => pay("/html-to-image", { ...args }),
+    }),
+    document_to_markdown: tool({
+      description:
+        "Read a PDF, Word (docx), Excel (xlsx, xls, csv), PowerPoint (pptx) or OpenDocument file as Markdown text, with headings, lists and tables kept. Nothing is stored. Scans and photos of pages have no text to read. Costs $0.01 in USDC per call via x402; a document that cannot be read is free.",
+      args: {
+        url: tool.schema
+          .string()
+          .optional()
+          .describe("Public http(s) link to the document, up to 25 MB; or send data"),
+        data: tool.schema
+          .string()
+          .optional()
+          .describe("The document as base64, up to 10 MB, instead of url"),
+        maxChars: tool.schema
+          .number()
+          .int()
+          .min(1000)
+          .max(400000)
+          .optional()
+          .describe("Longer text is cut there, default 400000"),
+      },
+      execute: (args) => pay("/document-to-markdown", { ...args }),
     }),
     copy_file: tool({
       description:

@@ -1,17 +1,19 @@
 ---
 name: signal-desk
 description: |
-  Eighteen pay-per-call tasks for agents over x402 (USDC on Base, no account, $0.005 to $0.02 a call, AI picture editing $0.10): publish a web page; make a picture from words, or edit one; HTML or Markdown to PDF or image; host a file or keep a copy of one; cut a clip or take a frame from a video; ask a person a question and read the answer; receive webhooks without a server; call a URL later; web page to Markdown, PNG or PDF; what is trending; new pump.fun launches.
+  Nineteen pay-per-call tasks for agents over x402 (USDC on Base, no account, $0.005 to $0.02 a call, AI picture editing $0.10): publish a web page; make a picture from words, or edit one; HTML or Markdown to PDF or image; PDF, Word, Excel or PowerPoint to Markdown text; host a file or keep a copy of one; cut a clip or take a frame from a video; ask a person a question and read the answer; receive webhooks without a server; call a URL later; web page to Markdown, PNG or PDF; what is trending; new pump.fun launches.
 
   USE FOR:
   - A link to share: a page, a PDF, an image, a file
   - A picture that does not exist yet: a photo, an illustration, a background
+  - The text of a PDF, Word, Excel or PowerPoint file
   - The input URL of an AI image or video tool, or a clip or the last frame of its result
   - An answer or approval from a human
   - Webhooks and callbacks when you have no server
 
   TRIGGERS:
   - "publish this", "make a PDF", "make a social card", "public URL for this file"
+  - "read this PDF", "extract the text of this document", "what is in this spreadsheet"
   - "generate an image", "draw me", "a picture of"
   - "change the background", "edit this photo", "make it snow in this picture"
   - "trim this video", "last frame", "save this before it expires"
@@ -22,10 +24,10 @@ metadata:
   version: 1
 ---
 
-# Signal Desk: eighteen paid tasks, most two cents or less a call
+# Signal Desk: nineteen paid tasks, most two cents or less a call
 
-Sixteen actions and two feeds behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`.
-Every paid route is a `POST` with a JSON body; `/files` also takes the file itself. The same eighteen are MCP tools at
+Seventeen actions and two feeds behind an x402 paywall at `https://x402-paywall.huntercarver24.workers.dev`.
+Every paid route is a `POST` with a JSON body; `/files` also takes the file itself. The same nineteen are MCP tools at
 `https://x402-mcp.huntercarver24.workers.dev/mcp`; the full machine-readable list is at
 `/openapi.json`, `/llms.txt` and `/.well-known/x402` on the paywall host.
 
@@ -39,6 +41,7 @@ Every paid route is a `POST` with a JSON body; `/files` also takes the file itse
 | publish a web page | `POST /publish` | $0.01 | a link anyone can open for 1 to 168 hours, on its own hostname, sandboxed |
 | make a PDF | `POST /html-to-pdf` | $0.005 | HTML or Markdown as a PDF at a link: invoices, reports, letters |
 | make an image | `POST /html-to-image` | $0.005 | HTML or Markdown as a PNG at a link: social cards, charts, tables |
+| read a document | `POST /document-to-markdown` | $0.01 | the text of a PDF, Word, Excel or PowerPoint file as Markdown, tables kept; nothing is stored |
 | keep a copy of a file | `POST /copy` | $0.01 | a file from someone else's link at a new one for up to 168 hours, e.g. an AI result whose link expires; up to 25 MB |
 | cut a clip from a video | `POST /video-clip` | $0.02 | up to 30 seconds of a video given by URL, resized or cropped, with or without sound, as an MP4 at a link |
 | take a picture from a video | `POST /video-frame` | $0.005 | one frame at any moment, or the last one to continue an AI video from it, as a JPG or PNG at a link |
@@ -106,6 +109,7 @@ Every answer carries the settlement receipt in `PAYMENT-RESPONSE`; every 4xx ans
 - `/publish`: `html` or `markdown` (one of them, up to 10 MB), `ttlHours` (1 to 168, default 24), `filename`; or the page as the body with `Content-Type: text/html`. The answer's `url` is the page, open to anyone until it expires. No markup, or a page that asks for a password, is refused, free.
 - `/html-to-pdf`: `html` or `markdown` (one of them, up to 2 MB), `pdfFormat` A4|Letter, `landscape`, `ttlHours`, `filename`.
 - `/html-to-image`: `html` or `markdown`, `width` (320 to 1920, default 1200), `height` (e.g. 630 for a social card; as tall as the page without it), `ttlHours`, `filename`.
+- `/document-to-markdown`: `url` (public link, up to 25 MB) or `data` (the file as base64, up to 10 MB), one of them; `maxChars` 1000-400000 (default 400000; longer text is cut and `truncated` is true). Reads PDF, docx, xlsx, xls, csv, pptx, odt, ods, odp. Scans and photos of pages have no text to read and are refused, free. Nothing is stored.
 - `/copy`: `url` (required, up to 25 MB), `ttlHours`, `filename`.
 - `/video-clip`: `url` (required: MP4, H.264, up to 50 MB and 10 minutes), `start` (seconds), `duration` (1 to 30, default 10), `sound`, `width`, `height` (10 to 2000), `fit` contain|cover|scale-down, `ttlHours`, `filename`.
 - `/video-frame`: `url` (required, as above), `at` (seconds, or `"last"`), `imageFormat` jpg|png, `width`, `height`, `fit`, `ttlHours`, `filename`.

@@ -14,6 +14,7 @@ Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://ww
 | `publish_page` | `POST /publish` | $0.01 | a web page online: send HTML or Markdown, get a link anyone can open for 1 to 168 hours, on its own hostname |
 | `html_to_pdf` | `POST /html-to-pdf` | $0.005 | HTML or Markdown as a PDF at a link: invoices, reports, letters |
 | `html_to_image` | `POST /html-to-image` | $0.005 | HTML or Markdown as a PNG at a link: social cards, charts, tables |
+| `document_to_markdown` | `POST /document-to-markdown` | $0.01 | the text of a PDF, Word, Excel or PowerPoint file as Markdown, with headings, lists and tables kept; by link up to 25 MB or as base64; nothing is stored |
 | `copy_file` | `POST /copy` | $0.01 | a file from someone else's link at a new one for up to 168 hours, e.g. an AI result whose link expires; up to 25 MB |
 | `video_clip` | `POST /video-clip` | $0.02 | up to 30 seconds of a video given by URL, resized or cropped, with or without sound, as an MP4 at a link |
 | `video_frame` | `POST /video-frame` | $0.005 | one frame at any moment, or the last one to continue an AI video from it, as a JPG or PNG at a link |
@@ -28,7 +29,7 @@ Pay-per-call tools for AI agents, paid in USDC on Base through [x402](https://ww
 | endpoint | URL |
 |---|---|
 | HTTP routes | `https://x402-paywall.huntercarver24.workers.dev` |
-| MCP, all eighteen tools | `https://x402-mcp.huntercarver24.workers.dev/mcp` (registry: `io.github.huntercarver24/signal-desk`) |
+| MCP, all nineteen tools | `https://x402-mcp.huntercarver24.workers.dev/mcp` (registry: `io.github.huntercarver24/signal-desk`) |
 | MCP, the two feeds only | `https://x402-mcp.huntercarver24.workers.dev/feeds/mcp` (registry: `io.github.huntercarver24/pumpfun-trends`) |
 
 The three single-format routes are the render engine with the format fixed by the path; a body naming another format is refused, free. Every route's fields, limits and an example are in its 402 answer and in `GET /` on the HTTP host. Every refusal (bad input, private address, executable upload) carries the same usage object, free.
@@ -83,7 +84,7 @@ console.log((await hosted.json()).url); // https://…/f/<id>.png
 npx skills add huntercarver24/signal-desk
 ```
 
-Installs the [`signal-desk`](skills/signal-desk/SKILL.md) skill (Claude Code, Codex, Cursor, OpenCode and the other agents the [skills CLI](https://skills.sh) knows): the eighteen routes, their fields and prices, and how to pay them with the x402 client the agent already has, among them `zero fetch` and `npx agentcash@latest fetch`. The paywall also serves the same facts as [`/llms.txt`](https://x402-paywall.huntercarver24.workers.dev/llms.txt), [`/openapi.json`](https://x402-paywall.huntercarver24.workers.dev/openapi.json) and [`/.well-known/x402`](https://x402-paywall.huntercarver24.workers.dev/.well-known/x402).
+Installs the [`signal-desk`](skills/signal-desk/SKILL.md) skill (Claude Code, Codex, Cursor, OpenCode and the other agents the [skills CLI](https://skills.sh) knows): the nineteen routes, their fields and prices, and how to pay them with the x402 client the agent already has, among them `zero fetch` and `npx agentcash@latest fetch`. The paywall also serves the same facts as [`/llms.txt`](https://x402-paywall.huntercarver24.workers.dev/llms.txt), [`/openapi.json`](https://x402-paywall.huntercarver24.workers.dev/openapi.json) and [`/.well-known/x402`](https://x402-paywall.huntercarver24.workers.dev/.well-known/x402).
 
 ### Claude Code
 
@@ -93,7 +94,7 @@ claude plugin install x402-pay@signal-desk
 export X402_PRIVATE_KEY=0x...
 ```
 
-The `x402-pay` skill teaches Claude the eighteen routes and pays them with `scripts/pay.mjs`. Claude says the price before the first paid call, and each payment runs as a command you approve.
+The `x402-pay` skill teaches Claude the nineteen routes and pays them with `scripts/pay.mjs`. Claude says the price before the first paid call, and each payment runs as a command you approve.
 
 ### MCP clients that pay x402
 
@@ -130,7 +131,7 @@ console.log(result.content[0].text);
 mkdir -p .opencode/plugins && curl -fsSL https://raw.githubusercontent.com/huntercarver24/signal-desk/main/opencode/x402-tools.ts -o .opencode/plugins/x402-tools.ts
 ```
 
-Then add the dependencies listed in [`opencode/package.json`](opencode/package.json) to `.opencode/package.json`; OpenCode installs them at startup. The agent gets the eighteen tools.
+Then add the dependencies listed in [`opencode/package.json`](opencode/package.json) to `.opencode/package.json`; OpenCode installs them at startup. The agent gets the nineteen tools.
 
 ### ElizaOS
 
