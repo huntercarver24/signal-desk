@@ -14,10 +14,10 @@
  * Prices: render_page $0.01, screenshot_page $0.01, page_to_markdown $0.005,
  * page_to_pdf $0.01, host_file $0.01, publish_page $0.01, html_to_pdf $0.005,
  * html_to_image $0.005, copy_file $0.01, video_clip $0.02, video_frame $0.005,
- * edit_image $0.10, open_inbox $0.01, ask_person $0.01, schedule_callback $0.005,
- * recent_launches $0.005, trending_topics $0.01. A call the service refuses is
- * not charged; edit_image is paid first and gives the price back as a voucher if
- * the picture cannot be made.
+ * text_to_image $0.01, edit_image $0.10, open_inbox $0.01, ask_person $0.01,
+ * schedule_callback $0.005, recent_launches $0.005, trending_topics $0.01. A call
+ * the service refuses is not charged; text_to_image and edit_image are paid first
+ * and give the price back as a voucher if the picture cannot be made.
  */
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
@@ -283,6 +283,28 @@ export const X402ToolsPlugin: Plugin = async () => ({
         ttlHours,
       },
       execute: (args) => pay("/video-frame", { ...args }),
+    }),
+    text_to_image: tool({
+      description:
+        "Make a picture from words with an AI model and get it at a public link: a photo, an illustration, a product shot, a slide or page background, in seven shapes, a megapixel or more. A few large words in it usually hold, small print does not; for exact text use html_to_image. Costs $0.01 in USDC per call via x402, paid before the work starts; if it cannot be made, the answer has a voucher for the full price. If status is \"making\", read the free statusUrl instead of paying again.",
+      args: {
+        prompt: tool.schema
+          .string()
+          .max(2000)
+          .describe("What the picture should show and in what style"),
+        aspectRatio: tool.schema
+          .enum(["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"])
+          .optional()
+          .describe("Width to height, default 1:1"),
+        acceptRules: tool.schema
+          .literal(true)
+          .describe(
+            `The user accepts ${BASE_URL}/ai-rules. Ask the user first.`,
+          ),
+        filename: tool.schema.string().optional(),
+        ttlHours,
+      },
+      execute: (args) => pay("/text-to-image", { ...args }),
     }),
     edit_image: tool({
       description:
